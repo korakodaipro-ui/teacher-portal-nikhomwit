@@ -10,17 +10,17 @@ const GAS_URL_KEY = 'tp_gas_url_v1';
 const SESSION_KEY = 'tp_session_v1';
 
 const BG_THEMES = [
-  { id: 'emerald', label: 'เขียวมรกต (แบบห้องพยาบาล)' },
-  { id: 'sky', label: 'ฟ้าสดใส (Sky Cobalt)' },
-  { id: 'indigo', label: 'น้ำเงินคราม (Royal Indigo)' },
-  { id: 'amber', label: 'ส้มทองอบอุ่น (Warm Amber)' },
-  { id: 'slate', label: 'เทาเข้มมืออาชีพ (Dark Slate)' },
+  { id: 'skymint', label: 'ฟ้า-เขียวมิ้นต์ (Sky Mint · แนะนำ)' },
+  { id: 'sky', label: 'ฟ้าทะเลสดใส (Ocean Sky)' },
+  { id: 'mint', label: 'เขียวมิ้นต์ละมุน (Fresh Mint)' },
+  { id: 'indigo', label: 'ฟ้าคราม-มิ้นต์ (Cool Breeze)' },
+  { id: 'amber', label: 'ฟ้า-มิ้นต์-ทองอบอุ่น (Sunny Mint)' },
 ];
 
 const PALETTES = [
-  { id: 'emerald', label: 'เขียวมรกต (ห้องพยาบาล)', color: 'linear-gradient(135deg,#14b8a6,#0f766e)' },
-  { id: 'sky', label: 'ฟ้าสดใส (ห้องดนตรี 2)', color: 'linear-gradient(135deg,#38bdf8,#0284c7)' },
-  { id: 'indigo', label: 'น้ำเงินคราม (Indigo)', color: 'linear-gradient(135deg,#6366f1,#4338ca)' },
+  { id: 'skymint', label: 'ฟ้า-เขียวมิ้นต์ (แนะนำ)', color: 'linear-gradient(135deg,#0ea5e9,#06b6d4,#10b981)' },
+  { id: 'sky', label: 'ฟ้าพาสเทลสดใส', color: 'linear-gradient(135deg,#38bdf8,#0ea5e9,#0284c7)' },
+  { id: 'mint', label: 'เขียวมิ้นต์ละมุน', color: 'linear-gradient(135deg,#2dd4bf,#10b981,#059669)' },
 ];
 
 /* ───────────────────────── Utilities ───────────────────────── */
@@ -99,7 +99,7 @@ async function createDefaultData() {
 
   return {
     settings: {
-      palette: 'emerald',
+      palette: 'skymint',
       site_name: 'ห้องเรียนออนไลน์คุณครู',
       site_subtitle: 'ศูนย์รวมรายวิชา เนื้อหา และลิงก์ห้องเรียน',
       logo_text: 'ครู',
@@ -127,7 +127,7 @@ async function createDefaultData() {
         link_url: '#courses',
         open_new_tab: false,
         image_url: '',
-        theme: 'emerald',
+        theme: 'skymint',
         sort_order: 1,
         is_active: true,
       },
@@ -153,7 +153,7 @@ async function createDefaultData() {
         link_url: '#lessons',
         open_new_tab: false,
         image_url: '',
-        theme: 'indigo',
+        theme: 'mint',
         sort_order: 3,
         is_active: true,
       },
@@ -290,11 +290,12 @@ function saveSession(user) {
 }
 
 function applyPalette() {
-  const pal = state.data?.settings?.palette || 'emerald';
+  const raw = state.data?.settings?.palette || 'skymint';
+  const pal = raw === 'emerald' || raw === 'indigo' ? 'skymint' : raw;
   document.documentElement.setAttribute('data-palette', pal);
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    meta.content = pal === 'sky' ? '#0284c7' : pal === 'indigo' ? '#4338ca' : '#0f766e';
+    meta.content = pal === 'mint' ? '#10b981' : pal === 'sky' ? '#0284c7' : '#0ea5e9';
   }
 }
 
