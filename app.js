@@ -7,7 +7,7 @@ import { qrcode } from './lib/qrcode.mjs';
    Teacher Quick-Add Shortcuts, and 2-Way Google Apps Script Sync
    ═══════════════════════════════════════════════════════════════════════ */
 
-const STORAGE_KEY = 'tp_portal_state_v1';
+const STORAGE_KEY = 'tp_portal_state_v2';
 const GAS_URL_KEY = 'tp_gas_url_v1';
 const SESSION_KEY = 'tp_session_v1';
 
@@ -40,7 +40,7 @@ const ic = (name, cls = '') => `<svg class="ic ${cls}" aria-hidden="true"><use h
 function sanitizeUrl(raw, fallback = '') {
   const v = String(raw || '').trim();
   if (!v) return fallback;
-  if (v.startsWith('#') || v.startsWith('/') || v.startsWith('data:image/')) return v;
+  if (v.startsWith('#') || v.startsWith('/') || v.startsWith('assets/') || v.startsWith('./assets/') || v.startsWith('data:image/')) return v;
   try {
     const u = new URL(v);
     if (u.protocol === 'http:' || u.protocol === 'https:') return u.toString();
@@ -144,151 +144,230 @@ async function createDefaultData() {
   return {
     settings: {
       palette: 'mist',
-      site_name: 'ห้องเรียนออนไลน์คุณครู',
-      site_subtitle: 'ศูนย์รวมรายวิชา สไลด์การสอน และข่าวสารห้องเรียน',
+      site_name: 'ห้องเรียนสังคมศึกษา',
+      site_subtitle: 'กลุ่มสาระการเรียนรู้สังคมศึกษา ศาสนา และวัฒนธรรม',
       logo_text: 'ครู',
       logo_url: '',
-      teacher_name: 'คุณครูตัวอย่าง (แก้ไขได้ในหลังบ้าน)',
-      teacher_role: 'ครูผู้สอนประจำรายวิชา',
-      teacher_bio: 'ยินดีต้อนรับนักเรียนทุกคนเข้าสู่พื้นที่การเรียนรู้ออนไลน์ สามารถคลิกที่แบนเนอร์ด้านบนเพื่อเข้าสู่ระบบห้องเรียน หรือเลือกดูรายวิชา สไลด์การสอน และเนื้อหาที่ปักหมุดไว้ได้ตลอด 24 ชั่วโมง',
+      teacher_name: 'คุณครูกลุ่มสาระฯ สังคมศึกษา',
+      teacher_role: 'ครูผู้สอน กลุ่มสาระการเรียนรู้สังคมศึกษา ศาสนา และวัฒนธรรม',
+      teacher_bio: 'ยินดีต้อนรับนักเรียนทุกคนเข้าสู่ห้องเรียนออนไลน์ กลุ่มสาระการเรียนรู้สังคมศึกษา ศาสนา และวัฒนธรรม สามารถคลิกที่แบนเนอร์รายวิชาด้านบน หรือเลือกดูสไลด์การสอนและเนื้อหาที่ปักหมุดไว้ได้ตลอด 24 ชั่วโมง',
       student_base_count: '240',
-      contact_line: '@teacher-demo',
+      contact_line: '@teacher-social',
       contact_line_url: 'https://line.me',
-      contact_facebook: 'ห้องเรียนออนไลน์คุณครู',
+      contact_facebook: 'ห้องเรียนสังคมศึกษา',
       contact_facebook_url: 'https://facebook.com',
       contact_email: 'teacher@school.ac.th',
       contact_phone: '02-000-0000',
-      contact_office: 'ห้องพักครู อาคาร 1 ชั้น 2',
+      contact_office: 'ห้องพักครูกลุ่มสาระฯ สังคมศึกษา',
       contact_hours: 'จันทร์ – ศุกร์ เวลา 08:30 – 16:30 น.',
     },
     banners: [
       {
-        id: 'bn_1',
-        title: 'ยินดีต้อนรับสู่เว็บไซต์ห้องเรียนคุณครู',
-        subtitle: 'ศูนย์รวมรายวิชา สไลด์การสอน เนื้อหาปักหมุด และทางเข้าห้องเรียนออนไลน์ คุณครูสามารถอัปโหลดรูปแบนเนอร์จาก Canva มาใส่แทนได้ทันที',
-        badge: 'แบนเนอร์หลัก · กดไปต่อได้',
-        cta_label: 'เข้าสู่หน้ารายวิชา',
-        link_url: '#courses',
+        id: 'bn_civic',
+        title: 'วิชาหน้าที่พลเมือง · ความเป็นพลเมืองดี ความปรองดองสมานฉันท์ และวินัยในตนเอง',
+        subtitle: 'เข้าดูบทเรียนและสไลด์การสอนวิชาหน้าที่พลเมืองทั้งหมด',
+        badge: 'วิชาหน้าที่พลเมือง',
+        cta_label: 'เข้าเรียนวิชานี้',
+        link_url: '#lessons?course=cs_civic',
         open_new_tab: false,
-        image_url: '',
-        image_only: false,
-        theme: 'mist',
+        image_url: 'assets/banners/hero-civic.jpg',
+        image_only: true,
+        theme: 'sky',
         sort_order: 1,
         is_active: true,
       },
       {
-        id: 'bn_2',
-        title: 'เข้าสู่ห้องเรียนออนไลน์ / ระบบส่งงาน',
-        subtitle: 'ตั้งค่าแบนเนอร์นี้ให้ลิงก์ตรงไปยังเว็บห้องเรียนที่มีอยู่แล้ว Google Classroom หรือฟอร์มส่งงานได้จากระบบหลังบ้าน',
-        badge: 'ลิงก์ห้องเรียนภายนอก',
-        cta_label: 'เปิดคลังเนื้อหา',
-        link_url: '#lessons',
+        id: 'bn_social',
+        title: 'วิชาสังคมศึกษา · เศรษฐศาสตร์ และภูมิศาสตร์ (ติวเข้มเนื้อหาเน้นๆ)',
+        subtitle: 'เข้าดูบทเรียนเศรษฐศาสตร์ การจัดการทรัพยากร และภูมิศาสตร์',
+        badge: 'วิชาสังคมศึกษา',
+        cta_label: 'เข้าเรียนวิชานี้',
+        link_url: '#lessons?course=cs_social',
         open_new_tab: false,
-        image_url: '',
-        image_only: false,
-        theme: 'sky',
+        image_url: 'assets/banners/hero-social.jpg',
+        image_only: true,
+        theme: 'mint',
         sort_order: 2,
         is_active: true,
       },
       {
-        id: 'bn_3',
-        title: 'รวมสไลด์การสอน ใบงาน และเนื้อหาปักหมุดสำคัญ',
-        subtitle: 'เปิดเลื่อนดูสไลด์ Canva / Google Slides คลิปทบทวน และสรุปเนื้อหาก่อนสอบได้ครบในหน้าเดียว',
-        badge: 'คลังสื่อการสอน',
-        cta_label: 'ดูเนื้อหาทั้งหมด',
-        link_url: '#lessons',
+        id: 'bn_history',
+        title: 'วิชาประวัติศาสตร์ · เรียนรู้อดีต เข้าใจปัจจุบัน สู่โลกคริสต์ศตวรรษที่ 21',
+        subtitle: 'เข้าดูบทเรียนเหตุการณ์สำคัญทางประวัติศาสตร์และสถานการณ์โลกยุคปัจจุบัน',
+        badge: 'วิชาประวัติศาสตร์',
+        cta_label: 'เข้าเรียนวิชานี้',
+        link_url: '#lessons?course=cs_history',
         open_new_tab: false,
-        image_url: '',
-        image_only: false,
-        theme: 'mint',
+        image_url: 'assets/banners/hero-history.jpg',
+        image_only: true,
+        theme: 'amber',
         sort_order: 3,
         is_active: true,
       },
     ],
     courses: [
       {
-        id: 'cs_1', code: 'ว001', title: 'รายวิชาพื้นฐาน (ตัวอย่างที่ 1)', level: 'มัธยมศึกษาตอนต้น',
-        category: 'วิชาพื้นฐาน', description: 'ปูพื้นฐานความเข้าใจหลักการสำคัญ พร้อมสไลด์ประกอบการสอนและใบงานออนไลน์ครบทุกหน่วย',
-        link_url: '', open_new_tab: false, image_url: '', theme: 'mist', sort_order: 1, is_active: true,
+        id: 'cs_civic',
+        code: 'หน้าที่พลเมือง',
+        title: 'วิชาหน้าที่พลเมือง',
+        level: 'กลุ่มสาระฯ สังคมศึกษา',
+        category: 'หน้าที่พลเมือง',
+        description: 'เรียนรู้ความเป็นพลเมืองดีตามวิถีประชาธิปไตย สิทธิ หน้าที่ เสรีภาพ ความปรองดองสมานฉันท์ และวินัยในตนเอง',
+        link_url: '',
+        open_new_tab: false,
+        image_url: 'assets/banners/course-civic.jpg',
+        theme: 'sky',
+        sort_order: 1,
+        is_active: true,
       },
       {
-        id: 'cs_2', code: 'ว002', title: 'รายวิชาเพิ่มเติม (ตัวอย่างที่ 2)', level: 'มัธยมศึกษาตอนปลาย',
-        category: 'วิชาเพิ่มเติม', description: 'เจาะลึกเนื้อหาขั้นสูง กรณีศึกษา และโครงงานปฏิบัติจริง สามารถแนบลิงก์เข้าห้องเรียนภายนอกได้',
-        link_url: '', open_new_tab: false, image_url: '', theme: 'sky', sort_order: 2, is_active: true,
+        id: 'cs_social',
+        code: 'สังคมศึกษา',
+        title: 'วิชาสังคมศึกษา (เศรษฐศาสตร์ · ภูมิศาสตร์)',
+        level: 'กลุ่มสาระฯ สังคมศึกษา',
+        category: 'สังคมศึกษา',
+        description: 'ติวเข้มเนื้อหาเศรษฐศาสตร์ การจัดการทรัพยากรและการบริโภค และภูมิศาสตร์ เรียนรู้โลก ภูมิประเทศ และสิ่งแวดล้อม',
+        link_url: '',
+        open_new_tab: false,
+        image_url: 'assets/banners/course-social.jpg',
+        theme: 'mint',
+        sort_order: 2,
+        is_active: true,
       },
       {
-        id: 'cs_3', code: 'ก003', title: 'กิจกรรมพัฒนาผู้เรียน / ปฏิบัติการ', level: 'ทุกระดับชั้น',
-        category: 'กิจกรรม', description: 'รวมคู่มือการฝึกปฏิบัติ ชิ้นงานตัวอย่าง เกณฑ์การให้คะแนน และตารางนัดหมายส่งงาน',
-        link_url: '', open_new_tab: false, image_url: '', theme: 'mint', sort_order: 3, is_active: true,
-      },
-      {
-        id: 'cs_4', code: 'ส004', title: 'คลังข้อสอบและสรุปทบทวนก่อนสอบ', level: 'ทุกระดับชั้น',
-        category: 'ทบทวนสอบ', description: 'สรุปประเด็นสำคัญ แนวข้อสอบกลางภาค-ปลายภาค และคลิปอธิบายเพิ่มเติมสำหรับนักเรียน',
-        link_url: '', open_new_tab: false, image_url: '', theme: 'indigo', sort_order: 4, is_active: true,
+        id: 'cs_history',
+        code: 'ประวัติศาสตร์',
+        title: 'วิชาประวัติศาสตร์',
+        level: 'กลุ่มสาระฯ สังคมศึกษา',
+        category: 'ประวัติศาสตร์',
+        description: 'เหตุการณ์สำคัญทางประวัติศาสตร์ที่มีผลต่อโลกปัจจุบัน และสถานการณ์สำคัญของโลกในคริสต์ศตวรรษที่ 21',
+        link_url: '',
+        open_new_tab: false,
+        image_url: 'assets/banners/course-history.jpg',
+        theme: 'amber',
+        sort_order: 3,
+        is_active: true,
       },
     ],
     lessons: [
       {
-        id: 'ls_1', course_id: 'cs_1', title: 'หน่วยที่ 1: ปฐมนิเทศและพื้นฐานสำคัญของรายวิชา',
-        summary: 'แนะนำโครงสร้างรายวิชา เกณฑ์การเก็บคะแนน และสไลด์ประกอบการเรียนหน่วยที่ 1 (เนื้อหาปักหมุด)',
-        content: '1. ภาพรวมตลอดภาคเรียน\n- สัดส่วนคะแนนเก็บระหว่างภาค 70 คะแนน และสอบปลายภาค 30 คะแนน\n- ช่องทางการส่งงานและการติดตามผลคะแนน\n\n2. วิธีแนบสไลด์และรูปภาพ\n- คุณครูสามารถล็อกอินแล้วกดแก้ไขเนื้อหานี้ เพื่ออัปโหลดรูปภาพ หรือวางลิงก์ Google Slides / Canva / YouTube / Google Drive PDF เพื่อให้แสดงสไลด์ฝังในหน้านี้ได้ทันทีครับ',
-        resource_url: 'https://drive.google.com', resource_label: 'เปิดเอกสารประกอบการเรียน',
-        image_url: '', slide_url: '', is_pinned: true,
-        duration: '20 นาที', is_published: true, created_at: now,
+        id: 'ls_democracy',
+        course_id: 'cs_civic',
+        title: 'ความเป็นพลเมืองดีตามวิถีประชาธิปไตย (สิทธิ หน้าที่ และเสรีภาพ)',
+        summary: 'เข้าใจบทบาทสิทธิ หน้าที่ และเสรีภาพของพลเมืองดี การมีส่วนร่วมในสังคมประชาธิปไตยอย่างสร้างสรรค์',
+        content: 'สาระสำคัญในบทเรียนนี้:\n1. ความหมายและคุณลักษณะของพลเมืองดีตามวิถีประชาธิปไตย\n2. ความสัมพันธ์ระหว่าง "สิทธิ" "เสรีภาพ" และ "หน้าที่" ของพลเมืองไทย\n3. การเคารพกติกา การรับฟังความคิดเห็นที่แตกต่าง และการมีส่วนร่วมในชุมชน\n\nหมายเหตุ: คุณครูสามารถกดปุ่ม "แก้ไขเนื้อหานี้" เพื่อแนบลิงก์สไลด์ Google Slides / Canva หรือใบงานเพิ่มเติมได้ทันที',
+        resource_url: '',
+        resource_label: 'เปิดเอกสารประกอบการเรียน',
+        image_url: 'assets/banners/lesson-democracy.jpg',
+        slide_url: '',
+        is_pinned: true,
+        duration: '25 นาที',
+        is_published: true,
+        created_at: now,
       },
       {
-        id: 'ls_2', course_id: 'cs_1', title: 'หน่วยที่ 2: หลักการและแบบฝึกหัดประยุกต์',
-        summary: 'ตัวอย่างการนำความรู้ไปประยุกต์ใช้ในสถานการณ์จริง พร้อมใบงานฝึกทักษะ',
-        content: 'ประเด็นสำคัญในหน่วยที่ 2:\n- การวิเคราะห์โจทย์และขั้นตอนการแก้ปัญหาอย่างเป็นระบบ\n- ตัวอย่างประกอบ 3 กรณีศึกษา\n- แบบฝึกหัดทบทวนท้ายบท (ส่งภายในสัปดาห์หน้า)',
-        resource_url: '', resource_label: 'เปิดใบงาน',
-        image_url: '', slide_url: '', is_pinned: false,
-        duration: '35 นาที', is_published: true, created_at: now - 3600000,
+        id: 'ls_economics',
+        course_id: 'cs_social',
+        title: 'เศรษฐศาสตร์: การจัดการทรัพยากรและการบริโภค',
+        summary: 'หลักการเลือกใช้ทรัพยากรที่มีอยู่อย่างจำกัดให้เกิดประโยชน์สูงสุด พฤติกรรมผู้บริโภค และการออมอย่างรู้เท่าทัน',
+        content: 'สาระสำคัญในบทเรียนนี้:\n1. ปัญหาพื้นฐานทางเศรษฐกิจและความขาดแคลนของทรัพยากร\n2. หลักการบริโภคอย่างฉลาด รู้เท่าทันโฆษณา และวางแผนการเงินส่วนบุคคล\n3. กลไกราคา อุปสงค์ อุปทาน และการประยุกต์ใช้ในชีวิตประจำวัน',
+        resource_url: '',
+        resource_label: 'เปิดเอกสารเศรษฐศาสตร์',
+        image_url: 'assets/banners/lesson-economics.jpg',
+        slide_url: '',
+        is_pinned: true,
+        duration: '30 นาที',
+        is_published: true,
+        created_at: now - 1000 * 60 * 30,
       },
       {
-        id: 'ls_3', course_id: 'cs_2', title: 'บทที่ 1: แนวคิดขั้นสูงและการออกแบบโครงงาน',
-        summary: 'แนวทางการวางแผนโครงงาน การแบ่งหน้าที่ และการนำเสนอผลงานให้โดดเด่น',
-        content: 'ขั้นตอนการทำโครงงานประจำภาคเรียน:\n1. เลือกหัวข้อที่สนใจและปรึกษาครูผู้สอน\n2. วางแผนการดำเนินงานและกำหนดระยะเวลา\n3. จัดทำชิ้นงานและบันทึกความก้าวหน้า\n4. นำเสนอผลงานหน้าชั้นเรียน',
-        resource_url: '', resource_label: 'ดูตัวอย่างโครงงาน',
-        image_url: '', slide_url: '', is_pinned: true,
-        duration: '45 นาที', is_published: true, created_at: now - 7200000,
+        id: 'ls_geography',
+        course_id: 'cs_social',
+        title: 'ภูมิศาสตร์: เรียนรู้โลก ภูมิประเทศ และสิ่งแวดล้อม',
+        summary: 'เครื่องมือทางภูมิศาสตร์ ลักษณะภูมิประเทศ ภูมิอากาศ และความสัมพันธ์ระหว่างมนุษย์กับสิ่งแวดล้อมโลก',
+        content: 'สาระสำคัญในบทเรียนนี้:\n1. การอ่านแผนที่ เข็มทิศ พิกัดภูมิศาสตร์ และเทคโนโลยีภูมิสารสนเทศ (GIS/GPS)\n2. ลักษณะภูมิประเทศและภูมิอากาศสำคัญของประเทศไทยและทวีปต่าง ๆ\n3. การอนุรักษ์ทรัพยากรธรรมชาติและรับมือการเปลี่ยนแปลงสภาพภูมิอากาศ',
+        resource_url: '',
+        resource_label: 'เปิดแผนที่และสื่อภูมิศาสตร์',
+        image_url: 'assets/banners/lesson-geography.jpg',
+        slide_url: '',
+        is_pinned: true,
+        duration: '30 นาที',
+        is_published: true,
+        created_at: now - 1000 * 60 * 60,
       },
       {
-        id: 'ls_4', course_id: 'cs_2', title: 'บทที่ 2: เทคนิคการวิเคราะห์และสรุปผล',
-        summary: 'วิธีจัดทำรายงานสรุปผลและการอ้างอิงแหล่งข้อมูลอย่างถูกต้อง',
-        content: 'เนื้อหาประกอบด้วย:\n- รูปแบบการเขียนรายงานสรุปผล\n- การสร้างตารางและกราฟประกอบ\n- ตัวอย่างการอ้างอิงแหล่งข้อมูลมาตรฐาน',
-        resource_url: '', resource_label: 'ดาวน์โหลดเทมเพลต',
-        image_url: '', slide_url: '', is_pinned: false,
-        duration: '30 นาที', is_published: true, created_at: now - 10800000,
+        id: 'ls_discipline',
+        course_id: 'cs_civic',
+        title: 'วินัยในตนเอง: รับผิดชอบต่อตนเอง มุ่งสู่ความสำเร็จ',
+        summary: 'การสร้างวินัยในชีวิตประจำวัน การบริหารเวลา ความรับผิดชอบต่อการเรียน และการตั้งเป้าหมายอย่างเป็นระบบ',
+        content: 'สาระสำคัญในบทเรียนนี้:\n1. ความหมายและองค์ประกอบของวินัยในตนเอง\n2. เทคนิคการวางแผนจัดการเวลาและติดตามความก้าวหน้าของการเรียน\n3. การฝึกความรับผิดชอบ ความซื่อสัตย์ และการควบคุมตนเองสู่เป้าหมายที่ตั้งไว้',
+        resource_url: '',
+        resource_label: 'เปิดใบงานวินัยในตนเอง',
+        image_url: 'assets/banners/lesson-discipline.jpg',
+        slide_url: '',
+        is_pinned: true,
+        duration: '20 นาที',
+        is_published: true,
+        created_at: now - 1000 * 60 * 90,
       },
       {
-        id: 'ls_5', course_id: 'cs_3', title: 'คู่มือการฝึกปฏิบัติและการส่งชิ้นงาน',
-        summary: 'รายละเอียดเกณฑ์การประเมินชิ้นงาน (Rubric) และขั้นตอนการส่งผลงาน',
-        content: 'เกณฑ์การประเมินชิ้นงาน (20 คะแนน):\n- ความถูกต้องครบถ้วนของเนื้อหา (10 คะแนน)\n- ความคิดสร้างสรรค์และการนำเสนอ (5 คะแนน)\n- ความตรงต่อเวลาและความรับผิดชอบ (5 คะแนน)',
-        resource_url: '', resource_label: 'ดูเกณฑ์คะแนน',
-        image_url: '', slide_url: '', is_pinned: false,
-        duration: '15 นาที', is_published: true, created_at: now - 14400000,
+        id: 'ls_harmony',
+        course_id: 'cs_civic',
+        title: 'ความปรองดองสมานฉันท์และการอยู่ร่วมกันในสังคมพหุวัฒนธรรม',
+        summary: 'การแก้ปัญหาความขัดแย้งด้วยสันติวิธี การเคารพความหลากหลาย และการสร้างความสามัคคีในโรงเรียนและชุมชน',
+        content: 'สาระสำคัญในบทเรียนนี้:\n1. สาเหตุของความขัดแย้งในสังคมและแนวทางการจัดการด้วยสันติวิธี\n2. การสื่อสารเชิงบวกและการรับฟังอย่างเข้าใจ\n3. แนวทางเสริมสร้างความปรองดองสมานฉันท์ในสังคมไทย',
+        resource_url: '',
+        resource_label: 'เปิดใบงานเพิ่มเติม',
+        image_url: 'assets/banners/course-civic.jpg',
+        slide_url: '',
+        is_pinned: false,
+        duration: '25 นาที',
+        is_published: true,
+        created_at: now - 1000 * 60 * 120,
       },
       {
-        id: 'ls_6', course_id: 'cs_4', title: 'สรุปเนื้อหาก่อนสอบกลางภาค + แนวข้อสอบ',
-        summary: 'ทบทวนหัวข้อที่ออกสอบบ่อย พร้อมคำแนะนำการเตรียมตัวสอบอย่างมั่นใจ',
-        content: 'หัวข้อสำคัญที่ควรทบทวน:\n- หน่วยที่ 1 และหน่วยที่ 2 (เน้นความเข้าใจและการประยุกต์)\n- คำศัพท์และหลักการสำคัญท้ายบท\n- ลองทำแบบฝึกหัดทบทวนอย่างน้อย 1 รอบก่อนวันสอบ',
-        resource_url: '', resource_label: 'เปิดแนวข้อสอบ',
-        image_url: '', slide_url: '', is_pinned: false,
-        duration: '25 นาที', is_published: true, created_at: now - 18000000,
+        id: 'ls_hist_world',
+        course_id: 'cs_history',
+        title: 'เหตุการณ์สำคัญทางประวัติศาสตร์ที่มีผลต่อโลกปัจจุบัน',
+        summary: 'เจาะลึกจุดเปลี่ยนสำคัญของประวัติศาสตร์โลกจากยุคโบราณ ยุคกลาง สู่อุตสาหกรรมและสงครามโลก',
+        content: 'สาระสำคัญในบทเรียนนี้:\n1. อารยธรรมโบราณและมรดกทางวัฒนธรรมที่สืบเนื่องมาถึงปัจจุบัน\n2. การปฏิวัติวิทยาศาสตร์และการปฏิวัติอุตสาหกรรม\n3. สงครามโลกครั้งที่ 1–2 และการจัดตั้งองค์การสหประชาชาติ',
+        resource_url: '',
+        resource_label: 'เปิดเส้นเวลาประวัติศาสตร์',
+        image_url: 'assets/banners/course-history.jpg',
+        slide_url: '',
+        is_pinned: false,
+        duration: '35 นาที',
+        is_published: true,
+        created_at: now - 1000 * 60 * 150,
+      },
+      {
+        id: 'ls_hist_21c',
+        course_id: 'cs_history',
+        title: 'สถานการณ์สำคัญของโลกในคริสต์ศตวรรษที่ 21',
+        summary: 'วิเคราะห์แนวโน้มเศรษฐกิจ ดิจิทัล ภูมิรัฐศาสตร์ และความท้าทายของโลกยุคศตวรรษที่ 21',
+        content: 'สาระสำคัญในบทเรียนนี้:\n1. โลกาภิวัตน์ เทคโนโลยีดิจิทัล และปัญญาประดิษฐ์\n2. ความร่วมมือระหว่างประเทศและเศรษฐกิจโลกยุคใหม่\n3. ทักษะพลเมืองโลกและการปรับตัวในศตวรรษที่ 21',
+        resource_url: '',
+        resource_label: 'เปิดบทความวิเคราะห์',
+        image_url: 'assets/banners/hero-history.jpg',
+        slide_url: '',
+        is_pinned: false,
+        duration: '30 นาที',
+        is_published: true,
+        created_at: now - 1000 * 60 * 180,
       },
     ],
     announcements: [
       {
         id: 'an_1',
-        title: 'ยินดีต้อนรับเปิดภาคเรียนใหม่! นักเรียนสามารถเปิดดูสไลด์และเนื้อหาปักหมุดได้แล้ววันนี้',
-        body: 'ขอให้นักเรียนทุกคนเข้าตรวจสอบรายวิชาและเนื้อหาปักหมุดด้านล่าง หากมีข้อสงสัยสามารถทักหาคุณครูได้ทางเมนู "ติดต่อ"',
-        tag: 'ประกาศสำคัญ', link_url: '#lessons', is_pinned: true, is_active: true, created_at: now,
+        title: 'ยินดีต้อนรับสู่ห้องเรียนสังคมศึกษา! คลิกที่แบนเนอร์ด้านบนเพื่อเข้าดูบทเรียนแต่ละวิชาได้ทันที',
+        body: 'นักเรียนสามารถเลือกเรียนได้ครบทั้ง 3 รายวิชา ได้แก่ วิชาหน้าที่พลเมือง วิชาสังคมศึกษา (เศรษฐศาสตร์ · ภูมิศาสตร์) และวิชาประวัติศาสตร์ พร้อมเนื้อหาปักหมุดด้านล่างครับ',
+        tag: 'ประกาศสำคัญ', link_url: '#courses', is_pinned: true, is_active: true, created_at: now,
       },
       {
         id: 'an_2',
-        title: 'คุณครูสามารถล็อกอินเพื่ออัปโหลดรูปแบนเนอร์ ฝังสไลด์ Canva/Google Slides และปักหมุดเนื้อหาได้เลย',
-        body: 'เข้าสู่ระบบด้วยบัญชีคุณครู (teacher / teacher1234) จะมีแถบปุ่มลัด "+ เพิ่มรูปแบนเนอร์" และ "+ เพิ่มเนื้อหา/สไลด์" ขึ้นให้ใช้งานทันทีบนหน้าแรก',
-        tag: 'แนะนำ', link_url: '', is_pinned: false, is_active: true, created_at: now - 3600000,
+        title: 'คุณครูสามารถล็อกอินเพื่ออัปโหลดรูปแบนเนอร์เพิ่ม ฝังสไลด์ Canva/Google Slides และปักหมุดเนื้อหาได้เลย',
+        body: 'เข้าสู่ระบบด้วยบัญชีคุณครู (teacher / teacher1234) เพื่อจัดการแบนเนอร์ ฝังสไลด์การสอน และเชื่อม Google Sheets',
+        tag: 'แนะนำ', link_url: '#lessons', is_pinned: false, is_active: true, created_at: now - 3600000,
       },
     ],
     users: [
@@ -695,56 +774,66 @@ function renderHome(root) {
 
       <!-- 1. HERO CLICKABLE BANNER CAROUSEL -->
       <section class="hero-stage" id="hero-stage" aria-label="แบนเนอร์ประชาสัมพันธ์">
-        ${banners.length ? `
-          ${banners.length > 1 ? `<div class="hero-counter num" id="hero-counter">${state.slideIndex + 1} / ${banners.length}</div>` : ''}
-          <div class="hero-track">
-            ${banners.map((b, idx) => {
-              const isImgOnly = Boolean(b.image_url && b.image_only);
-              return `
-                <div class="hero-slide ${idx === state.slideIndex ? 'active' : ''} ${b.image_url ? 'has-image' : `bg-${esc(b.theme || 'mist')}`} ${isImgOnly ? 'image-only' : ''}"
-                     data-slide-idx="${idx}"
-                     data-link="${esc(b.link_url || '#courses')}"
-                     data-new-tab="${b.open_new_tab ? '1' : '0'}"
-                     role="link" tabindex="${idx === state.slideIndex ? '0' : '-1'}"
-                     style="${b.image_url ? `background-image:url('${esc(b.image_url)}')` : ''}">
-                  ${isImgOnly ? `
-                    <div class="hero-image-only-bar">
-                      <span class="hero-cta" style="height:38px;padding:0 16px;font-size:13px;">
-                        <span>${esc(b.cta_label || 'กดเพื่อไปต่อ')}</span>
-                        <span class="arrow">${ic(b.open_new_tab ? 'ext' : 'arrow', 'ic-sm')}</span>
-                      </span>
-                    </div>
-                  ` : `
-                    <div class="hero-copy">
-                      ${b.badge ? `<span class="hero-pill"><span class="live-dot"></span>${esc(b.badge)}</span>` : ''}
-                      <h1 class="hero-title">${esc(b.title)}</h1>
-                      ${b.subtitle ? `<p class="hero-sub">${esc(b.subtitle)}</p>` : ''}
-                      <div class="hero-actions">
-                        <span class="hero-cta">
-                          <span>${esc(b.cta_label || 'กดเพื่อไปต่อ')}</span>
-                          <span class="arrow">${ic(b.open_new_tab ? 'ext' : 'arrow', 'ic-sm')}</span>
-                        </span>
-                        <span class="hero-hint">คลิกที่แบนเนอร์เพื่อไปต่อ</span>
+        ${banners.length ? (() => {
+          const curBanner = banners[state.slideIndex] || banners[0];
+          return `
+            <div class="hero-track">
+              ${banners.map((b, idx) => {
+                const isImgOnly = Boolean(b.image_url && b.image_only);
+                return `
+                  <div class="hero-slide ${idx === state.slideIndex ? 'active' : ''} ${b.image_url ? 'has-image' : `bg-${esc(b.theme || 'mist')}`} ${isImgOnly ? 'image-only' : ''}"
+                       data-slide-idx="${idx}"
+                       data-link="${esc(b.link_url || '#courses')}"
+                       data-new-tab="${b.open_new_tab ? '1' : '0'}"
+                       role="link" tabindex="${idx === state.slideIndex ? '0' : '-1'}"
+                       style="${b.image_url && !isImgOnly ? `background-image:url('${esc(b.image_url)}')` : ''}">
+                    ${isImgOnly ? `
+                      <img class="hero-banner-img" src="${esc(b.image_url)}" alt="${esc(b.title)}" />
+                    ` : `
+                      <div class="hero-copy">
+                        ${b.badge ? `<span class="hero-pill"><span class="live-dot"></span>${esc(b.badge)}</span>` : ''}
+                        <h1 class="hero-title">${esc(b.title)}</h1>
+                        ${b.subtitle ? `<p class="hero-sub">${esc(b.subtitle)}</p>` : ''}
+                        <div class="hero-actions">
+                          <span class="hero-cta">
+                            <span>${esc(b.cta_label || 'กดเพื่อไปต่อ')}</span>
+                            <span class="arrow">${ic(b.open_new_tab ? 'ext' : 'arrow', 'ic-sm')}</span>
+                          </span>
+                          <span class="hero-hint">คลิกที่แบนเนอร์เพื่อไปต่อ</span>
+                        </div>
                       </div>
-                    </div>
-                    ${!b.image_url ? `
-                      <div class="hero-art" aria-hidden="true">
-                        <svg><use href="#art-portal"/></svg>
-                      </div>
-                    ` : ''}
-                  `}
-                </div>
-              `;
-            }).join('')}
-          </div>
-          ${banners.length > 1 ? `
-            <button type="button" class="hero-arrow prev" id="hero-prev" aria-label="ก่อนหน้า">${ic('chev-l')}</button>
-            <button type="button" class="hero-arrow next" id="hero-next" aria-label="ถัดไป">${ic('chev-r')}</button>
-            <div class="hero-dots" id="hero-dots">
-              ${banners.map((_, i) => `<button type="button" class="hero-dot ${i === state.slideIndex ? 'active' : ''}" data-dot="${i}" aria-label="สไลด์ ${i + 1}"></button>`).join('')}
+                      ${!b.image_url ? `
+                        <div class="hero-art" aria-hidden="true">
+                          <svg><use href="#art-portal"/></svg>
+                        </div>
+                      ` : ''}
+                    `}
+                  </div>
+                `;
+              }).join('')}
             </div>
-          ` : ''}
-        ` : `<div class="empty-box" style="margin:24px;">ยังไม่มีแบนเนอร์ กรุณาเพิ่มแบนเนอร์ในหน้าหลังบ้าน</div>`}
+
+            <div class="hero-footer-bar">
+              <div class="hero-footer-info" id="hero-footer-go" title="คลิกเพื่อไปยังปลายทางของแบนเนอร์นี้">
+                <span class="badge pri" id="hero-footer-badge">${esc(curBanner.badge || 'แบนเนอร์')}</span>
+                <span class="hero-footer-title" id="hero-footer-title">${esc(curBanner.title)}</span>
+              </div>
+              <div class="hero-footer-controls">
+                <button type="button" class="btn xs primary" id="hero-footer-cta">
+                  <span id="hero-footer-cta-txt">${esc(curBanner.cta_label || 'กดไปต่อ')}</span>
+                  ${ic('arrow', 'ic-sm')}
+                </button>
+                ${banners.length > 1 ? `
+                  <div class="hero-dots-inline" id="hero-dots">
+                    ${banners.map((_, i) => `<button type="button" class="hero-dot ${i === state.slideIndex ? 'active' : ''}" data-dot="${i}" aria-label="สไลด์ ${i + 1}"></button>`).join('')}
+                  </div>
+                  <button type="button" class="icon-btn" style="width:30px;height:30px;" id="hero-prev" aria-label="ก่อนหน้า">${ic('chev-l', 'ic-sm')}</button>
+                  <button type="button" class="icon-btn" style="width:30px;height:30px;" id="hero-next" aria-label="ถัดไป">${ic('chev-r', 'ic-sm')}</button>
+                ` : ''}
+              </div>
+            </div>
+          `;
+        })() : `<div class="empty-box" style="margin:24px;">ยังไม่มีแบนเนอร์ กรุณาเพิ่มแบนเนอร์ในหน้าหลังบ้าน</div>`}
       </section>
 
       <!-- 2. FOUR BENTO SUMMARY / FEATURE CARDS -->
@@ -769,7 +858,7 @@ function renderHome(root) {
           <div>
             <div class="kpi-label">รายวิชา</div>
             <div class="kpi-val num">${fmtNum(stats.coursesCount)}<span>วิชา</span></div>
-            <div class="kpi-sub">คลิกเพื่อเข้าดูรายวิชาทั้งหมด</div>
+            <div class="kpi-sub">ดูรายวิชาและคำอธิบาย</div>
           </div>
         </a>
 
@@ -781,7 +870,7 @@ function renderHome(root) {
           <div>
             <div class="kpi-label">เนื้อหา</div>
             <div class="kpi-val num">${fmtNum(stats.lessonsCount)}<span>เนื้อหา</span></div>
-            <div class="kpi-sub">สไลด์การสอน บทเรียน และใบงาน</div>
+            <div class="kpi-sub">สไลด์ บทเรียน และใบงาน</div>
           </div>
         </a>
 
@@ -882,14 +971,26 @@ function renderHome(root) {
   const setSlide = (next) => {
     if (!banners.length) return;
     state.slideIndex = (next + banners.length) % banners.length;
+    const activeB = banners[state.slideIndex];
     stage.querySelectorAll('.hero-slide').forEach((el, i) => {
       el.classList.toggle('active', i === state.slideIndex);
       el.tabIndex = i === state.slideIndex ? 0 : -1;
     });
     stage.querySelectorAll('.hero-dot').forEach((el, i) => el.classList.toggle('active', i === state.slideIndex));
-    const ctr = stage.querySelector('#hero-counter');
-    if (ctr) ctr.textContent = `${state.slideIndex + 1} / ${banners.length}`;
+    const fb = stage.querySelector('#hero-footer-badge');
+    const ft = stage.querySelector('#hero-footer-title');
+    const fc = stage.querySelector('#hero-footer-cta-txt');
+    if (fb) fb.textContent = activeB.badge || 'แบนเนอร์';
+    if (ft) ft.textContent = activeB.title || '';
+    if (fc) fc.textContent = activeB.cta_label || 'กดไปต่อ';
   };
+
+  const openCurrentSlide = () => {
+    const activeB = banners[state.slideIndex];
+    if (activeB) navigateLink(activeB.link_url || '#courses', Boolean(activeB.open_new_tab));
+  };
+  root.querySelector('#hero-footer-go')?.addEventListener('click', openCurrentSlide);
+  root.querySelector('#hero-footer-cta')?.addEventListener('click', openCurrentSlide);
 
   if (banners.length > 1) {
     root.querySelector('#hero-prev')?.addEventListener('click', (e) => { e.stopPropagation(); setSlide(state.slideIndex - 1); });
@@ -935,9 +1036,9 @@ function renderPinnedCard(l) {
   return `
     <article class="pin-banner-card" data-open-lesson="${esc(l.id)}" role="button" tabindex="0">
       <div class="pin-thumb ${l.image_url ? '' : 'no-img bg-pastel'}"
-           style="${l.image_url ? `background-image:linear-gradient(180deg,rgba(20,40,56,.18),rgba(20,40,56,.52)),url('${esc(l.image_url)}')` : ''}">
-        <span class="badge warn">${ic('thumbtack', 'ic-sm')} ปักหมุด</span>
-        ${l.slide_url ? `<span class="badge pri">${ic('slides', 'ic-sm')} มีสไลด์</span>` : ''}
+           style="${l.image_url ? `background-image:url('${esc(l.image_url)}')` : ''}">
+        <span class="badge warn" style="box-shadow:var(--sh-1);">${ic('thumbtack', 'ic-sm')} ปักหมุด</span>
+        ${l.slide_url ? `<span class="badge pri" style="box-shadow:var(--sh-1);">${ic('slides', 'ic-sm')} มีสไลด์</span>` : ''}
       </div>
       <div class="pin-body">
         <div class="row-wrap" style="gap:6px;">
@@ -960,15 +1061,24 @@ function renderCourseCard(c) {
   const cnt = countLessonsForCourse(c.id);
   return `
     <article class="course-card">
-      <div class="course-cover ${c.image_url ? 'has-image' : `bg-${esc(c.theme || 'mist')}`}"
-           style="${c.image_url ? `background-image:url('${esc(c.image_url)}')` : ''}">
-        <div class="row-between">
-          <span class="course-chip">${esc(c.code || c.category || 'รายวิชา')}</span>
-          ${c.level ? `<span class="course-chip">${esc(c.level)}</span>` : ''}
+      ${c.image_url ? `
+        <div class="course-cover has-image">
+          <img src="${esc(c.image_url)}" alt="${esc(c.title)}" loading="lazy" />
         </div>
-        <div style="font-size:12px;font-weight:600;opacity:.92;">${esc(c.category || 'ทั่วไป')}</div>
-      </div>
+      ` : `
+        <div class="course-cover bg-${esc(c.theme || 'mist')}">
+          <div class="row-between">
+            <span class="course-chip">${esc(c.code || c.category || 'รายวิชา')}</span>
+            ${c.level ? `<span class="course-chip">${esc(c.level)}</span>` : ''}
+          </div>
+          <div style="font-size:12px;font-weight:600;opacity:.92;">${esc(c.category || 'ทั่วไป')}</div>
+        </div>
+      `}
       <div class="course-body">
+        <div class="row-wrap" style="gap:6px;">
+          ${c.code ? `<span class="badge pri">${esc(c.code)}</span>` : ''}
+          ${c.level ? `<span class="badge">${esc(c.level)}</span>` : ''}
+        </div>
         <h3 class="course-title">${esc(c.title)}</h3>
         <p class="course-desc">${esc(c.description || 'คลิกเพื่อดูรายละเอียดและเนื้อหาของรายวิชานี้')}</p>
         <div class="course-foot">
