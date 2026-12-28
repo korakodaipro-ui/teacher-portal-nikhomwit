@@ -707,7 +707,14 @@ textarea.input { min-height: 102px; resize: vertical; line-height: 1.6; }
   overflow: hidden; box-shadow: var(--sh-1); display: flex; flex-direction: column;
   transition: transform .22s var(--spring), box-shadow .2s var(--ease), border-color .2s;
 }
+.course-card.clickable { cursor: pointer; }
 .course-card:hover { transform: translateY(-3px); box-shadow: var(--sh-2); border-color: rgba(68, 131, 163, .3); }
+.slide-empty-slot {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  gap: 8px; padding: 26px 18px; border-radius: 18px;
+  border: 1.5px dashed rgba(68, 131, 163, .26);
+  background: linear-gradient(135deg, rgba(238, 246, 250, .65) 0%, rgba(235, 246, 241, .65) 100%);
+}
 .course-cover {
   height: 122px; padding: 15px; color: #fff; position: relative;
   display: flex; flex-direction: column; justify-content: space-between;

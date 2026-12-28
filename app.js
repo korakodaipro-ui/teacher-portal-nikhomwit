@@ -7,7 +7,7 @@ import { qrcode } from './lib/qrcode.mjs';
    Teacher Quick-Add Shortcuts, and 2-Way Google Apps Script Sync
    ═══════════════════════════════════════════════════════════════════════ */
 
-const STORAGE_KEY = 'tp_portal_state_v2';
+const STORAGE_KEY = 'tp_portal_state_v3';
 const GAS_URL_KEY = 'tp_gas_url_v1';
 const SESSION_KEY = 'tp_session_v1';
 
@@ -164,8 +164,8 @@ async function createDefaultData() {
     banners: [
       {
         id: 'bn_civic',
-        title: 'วิชาหน้าที่พลเมือง · ความเป็นพลเมืองดี ความปรองดองสมานฉันท์ และวินัยในตนเอง',
-        subtitle: 'เข้าดูบทเรียนและสไลด์การสอนวิชาหน้าที่พลเมืองทั้งหมด',
+        title: 'วิชาหน้าที่พลเมือง',
+        subtitle: '',
         badge: 'วิชาหน้าที่พลเมือง',
         cta_label: 'เข้าเรียนวิชานี้',
         link_url: '#lessons?course=cs_civic',
@@ -178,8 +178,8 @@ async function createDefaultData() {
       },
       {
         id: 'bn_social',
-        title: 'วิชาสังคมศึกษา · เศรษฐศาสตร์ และภูมิศาสตร์ (ติวเข้มเนื้อหาเน้นๆ)',
-        subtitle: 'เข้าดูบทเรียนเศรษฐศาสตร์ การจัดการทรัพยากร และภูมิศาสตร์',
+        title: 'วิชาสังคมศึกษา',
+        subtitle: '',
         badge: 'วิชาสังคมศึกษา',
         cta_label: 'เข้าเรียนวิชานี้',
         link_url: '#lessons?course=cs_social',
@@ -192,8 +192,8 @@ async function createDefaultData() {
       },
       {
         id: 'bn_history',
-        title: 'วิชาประวัติศาสตร์ · เรียนรู้อดีต เข้าใจปัจจุบัน สู่โลกคริสต์ศตวรรษที่ 21',
-        subtitle: 'เข้าดูบทเรียนเหตุการณ์สำคัญทางประวัติศาสตร์และสถานการณ์โลกยุคปัจจุบัน',
+        title: 'วิชาประวัติศาสตร์',
+        subtitle: '',
         badge: 'วิชาประวัติศาสตร์',
         cta_label: 'เข้าเรียนวิชานี้',
         link_url: '#lessons?course=cs_history',
@@ -208,11 +208,11 @@ async function createDefaultData() {
     courses: [
       {
         id: 'cs_civic',
-        code: 'หน้าที่พลเมือง',
+        code: '',
         title: 'วิชาหน้าที่พลเมือง',
-        level: 'กลุ่มสาระฯ สังคมศึกษา',
+        level: '',
         category: 'หน้าที่พลเมือง',
-        description: 'เรียนรู้ความเป็นพลเมืองดีตามวิถีประชาธิปไตย สิทธิ หน้าที่ เสรีภาพ ความปรองดองสมานฉันท์ และวินัยในตนเอง',
+        description: '',
         link_url: '',
         open_new_tab: false,
         image_url: 'assets/banners/course-civic.jpg',
@@ -222,11 +222,11 @@ async function createDefaultData() {
       },
       {
         id: 'cs_social',
-        code: 'สังคมศึกษา',
-        title: 'วิชาสังคมศึกษา (เศรษฐศาสตร์ · ภูมิศาสตร์)',
-        level: 'กลุ่มสาระฯ สังคมศึกษา',
+        code: '',
+        title: 'วิชาสังคมศึกษา',
+        level: '',
         category: 'สังคมศึกษา',
-        description: 'ติวเข้มเนื้อหาเศรษฐศาสตร์ การจัดการทรัพยากรและการบริโภค และภูมิศาสตร์ เรียนรู้โลก ภูมิประเทศ และสิ่งแวดล้อม',
+        description: '',
         link_url: '',
         open_new_tab: false,
         image_url: 'assets/banners/course-social.jpg',
@@ -236,11 +236,11 @@ async function createDefaultData() {
       },
       {
         id: 'cs_history',
-        code: 'ประวัติศาสตร์',
+        code: '',
         title: 'วิชาประวัติศาสตร์',
-        level: 'กลุ่มสาระฯ สังคมศึกษา',
+        level: '',
         category: 'ประวัติศาสตร์',
-        description: 'เหตุการณ์สำคัญทางประวัติศาสตร์ที่มีผลต่อโลกปัจจุบัน และสถานการณ์สำคัญของโลกในคริสต์ศตวรรษที่ 21',
+        description: '',
         link_url: '',
         open_new_tab: false,
         image_url: 'assets/banners/course-history.jpg',
@@ -253,114 +253,114 @@ async function createDefaultData() {
       {
         id: 'ls_democracy',
         course_id: 'cs_civic',
-        title: 'ความเป็นพลเมืองดีตามวิถีประชาธิปไตย (สิทธิ หน้าที่ และเสรีภาพ)',
-        summary: 'เข้าใจบทบาทสิทธิ หน้าที่ และเสรีภาพของพลเมืองดี การมีส่วนร่วมในสังคมประชาธิปไตยอย่างสร้างสรรค์',
-        content: 'สาระสำคัญในบทเรียนนี้:\n1. ความหมายและคุณลักษณะของพลเมืองดีตามวิถีประชาธิปไตย\n2. ความสัมพันธ์ระหว่าง "สิทธิ" "เสรีภาพ" และ "หน้าที่" ของพลเมืองไทย\n3. การเคารพกติกา การรับฟังความคิดเห็นที่แตกต่าง และการมีส่วนร่วมในชุมชน\n\nหมายเหตุ: คุณครูสามารถกดปุ่ม "แก้ไขเนื้อหานี้" เพื่อแนบลิงก์สไลด์ Google Slides / Canva หรือใบงานเพิ่มเติมได้ทันที',
+        title: 'ความเป็นพลเมืองดีตามวิถีประชาธิปไตย',
+        summary: '',
+        content: '',
         resource_url: '',
-        resource_label: 'เปิดเอกสารประกอบการเรียน',
+        resource_label: '',
         image_url: 'assets/banners/lesson-democracy.jpg',
         slide_url: '',
-        is_pinned: true,
-        duration: '25 นาที',
+        is_pinned: false,
+        duration: '',
         is_published: true,
         created_at: now,
       },
       {
+        id: 'ls_harmony',
+        course_id: 'cs_civic',
+        title: 'ความปรองดองสมานฉันท์',
+        summary: '',
+        content: '',
+        resource_url: '',
+        resource_label: '',
+        image_url: 'assets/banners/course-civic.jpg',
+        slide_url: '',
+        is_pinned: false,
+        duration: '',
+        is_published: true,
+        created_at: now - 1000 * 60 * 10,
+      },
+      {
+        id: 'ls_discipline',
+        course_id: 'cs_civic',
+        title: 'วินัยในตนเอง',
+        summary: '',
+        content: '',
+        resource_url: '',
+        resource_label: '',
+        image_url: 'assets/banners/lesson-discipline.jpg',
+        slide_url: '',
+        is_pinned: false,
+        duration: '',
+        is_published: true,
+        created_at: now - 1000 * 60 * 20,
+      },
+      {
         id: 'ls_economics',
         course_id: 'cs_social',
-        title: 'เศรษฐศาสตร์: การจัดการทรัพยากรและการบริโภค',
-        summary: 'หลักการเลือกใช้ทรัพยากรที่มีอยู่อย่างจำกัดให้เกิดประโยชน์สูงสุด พฤติกรรมผู้บริโภค และการออมอย่างรู้เท่าทัน',
-        content: 'สาระสำคัญในบทเรียนนี้:\n1. ปัญหาพื้นฐานทางเศรษฐกิจและความขาดแคลนของทรัพยากร\n2. หลักการบริโภคอย่างฉลาด รู้เท่าทันโฆษณา และวางแผนการเงินส่วนบุคคล\n3. กลไกราคา อุปสงค์ อุปทาน และการประยุกต์ใช้ในชีวิตประจำวัน',
+        title: 'เศรษฐศาสตร์',
+        summary: '',
+        content: '',
         resource_url: '',
-        resource_label: 'เปิดเอกสารเศรษฐศาสตร์',
+        resource_label: '',
         image_url: 'assets/banners/lesson-economics.jpg',
         slide_url: '',
-        is_pinned: true,
-        duration: '30 นาที',
+        is_pinned: false,
+        duration: '',
         is_published: true,
         created_at: now - 1000 * 60 * 30,
       },
       {
         id: 'ls_geography',
         course_id: 'cs_social',
-        title: 'ภูมิศาสตร์: เรียนรู้โลก ภูมิประเทศ และสิ่งแวดล้อม',
-        summary: 'เครื่องมือทางภูมิศาสตร์ ลักษณะภูมิประเทศ ภูมิอากาศ และความสัมพันธ์ระหว่างมนุษย์กับสิ่งแวดล้อมโลก',
-        content: 'สาระสำคัญในบทเรียนนี้:\n1. การอ่านแผนที่ เข็มทิศ พิกัดภูมิศาสตร์ และเทคโนโลยีภูมิสารสนเทศ (GIS/GPS)\n2. ลักษณะภูมิประเทศและภูมิอากาศสำคัญของประเทศไทยและทวีปต่าง ๆ\n3. การอนุรักษ์ทรัพยากรธรรมชาติและรับมือการเปลี่ยนแปลงสภาพภูมิอากาศ',
+        title: 'ภูมิศาสตร์',
+        summary: '',
+        content: '',
         resource_url: '',
-        resource_label: 'เปิดแผนที่และสื่อภูมิศาสตร์',
+        resource_label: '',
         image_url: 'assets/banners/lesson-geography.jpg',
         slide_url: '',
-        is_pinned: true,
-        duration: '30 นาที',
-        is_published: true,
-        created_at: now - 1000 * 60 * 60,
-      },
-      {
-        id: 'ls_discipline',
-        course_id: 'cs_civic',
-        title: 'วินัยในตนเอง: รับผิดชอบต่อตนเอง มุ่งสู่ความสำเร็จ',
-        summary: 'การสร้างวินัยในชีวิตประจำวัน การบริหารเวลา ความรับผิดชอบต่อการเรียน และการตั้งเป้าหมายอย่างเป็นระบบ',
-        content: 'สาระสำคัญในบทเรียนนี้:\n1. ความหมายและองค์ประกอบของวินัยในตนเอง\n2. เทคนิคการวางแผนจัดการเวลาและติดตามความก้าวหน้าของการเรียน\n3. การฝึกความรับผิดชอบ ความซื่อสัตย์ และการควบคุมตนเองสู่เป้าหมายที่ตั้งไว้',
-        resource_url: '',
-        resource_label: 'เปิดใบงานวินัยในตนเอง',
-        image_url: 'assets/banners/lesson-discipline.jpg',
-        slide_url: '',
-        is_pinned: true,
-        duration: '20 นาที',
-        is_published: true,
-        created_at: now - 1000 * 60 * 90,
-      },
-      {
-        id: 'ls_harmony',
-        course_id: 'cs_civic',
-        title: 'ความปรองดองสมานฉันท์และการอยู่ร่วมกันในสังคมพหุวัฒนธรรม',
-        summary: 'การแก้ปัญหาความขัดแย้งด้วยสันติวิธี การเคารพความหลากหลาย และการสร้างความสามัคคีในโรงเรียนและชุมชน',
-        content: 'สาระสำคัญในบทเรียนนี้:\n1. สาเหตุของความขัดแย้งในสังคมและแนวทางการจัดการด้วยสันติวิธี\n2. การสื่อสารเชิงบวกและการรับฟังอย่างเข้าใจ\n3. แนวทางเสริมสร้างความปรองดองสมานฉันท์ในสังคมไทย',
-        resource_url: '',
-        resource_label: 'เปิดใบงานเพิ่มเติม',
-        image_url: 'assets/banners/course-civic.jpg',
-        slide_url: '',
         is_pinned: false,
-        duration: '25 นาที',
+        duration: '',
         is_published: true,
-        created_at: now - 1000 * 60 * 120,
+        created_at: now - 1000 * 60 * 40,
       },
       {
         id: 'ls_hist_world',
         course_id: 'cs_history',
         title: 'เหตุการณ์สำคัญทางประวัติศาสตร์ที่มีผลต่อโลกปัจจุบัน',
-        summary: 'เจาะลึกจุดเปลี่ยนสำคัญของประวัติศาสตร์โลกจากยุคโบราณ ยุคกลาง สู่อุตสาหกรรมและสงครามโลก',
-        content: 'สาระสำคัญในบทเรียนนี้:\n1. อารยธรรมโบราณและมรดกทางวัฒนธรรมที่สืบเนื่องมาถึงปัจจุบัน\n2. การปฏิวัติวิทยาศาสตร์และการปฏิวัติอุตสาหกรรม\n3. สงครามโลกครั้งที่ 1–2 และการจัดตั้งองค์การสหประชาชาติ',
+        summary: '',
+        content: '',
         resource_url: '',
-        resource_label: 'เปิดเส้นเวลาประวัติศาสตร์',
-        image_url: 'assets/banners/course-history.jpg',
+        resource_label: '',
+        image_url: 'assets/banners/lesson-history-events.jpg',
         slide_url: '',
         is_pinned: false,
-        duration: '35 นาที',
+        duration: '',
         is_published: true,
-        created_at: now - 1000 * 60 * 150,
+        created_at: now - 1000 * 60 * 50,
       },
       {
         id: 'ls_hist_21c',
         course_id: 'cs_history',
         title: 'สถานการณ์สำคัญของโลกในคริสต์ศตวรรษที่ 21',
-        summary: 'วิเคราะห์แนวโน้มเศรษฐกิจ ดิจิทัล ภูมิรัฐศาสตร์ และความท้าทายของโลกยุคศตวรรษที่ 21',
-        content: 'สาระสำคัญในบทเรียนนี้:\n1. โลกาภิวัตน์ เทคโนโลยีดิจิทัล และปัญญาประดิษฐ์\n2. ความร่วมมือระหว่างประเทศและเศรษฐกิจโลกยุคใหม่\n3. ทักษะพลเมืองโลกและการปรับตัวในศตวรรษที่ 21',
+        summary: '',
+        content: '',
         resource_url: '',
-        resource_label: 'เปิดบทความวิเคราะห์',
-        image_url: 'assets/banners/hero-history.jpg',
+        resource_label: '',
+        image_url: 'assets/banners/lesson-history-21c.jpg',
         slide_url: '',
         is_pinned: false,
-        duration: '30 นาที',
+        duration: '',
         is_published: true,
-        created_at: now - 1000 * 60 * 180,
+        created_at: now - 1000 * 60 * 60,
       },
     ],
     announcements: [
       {
         id: 'an_1',
-        title: 'ยินดีต้อนรับสู่ห้องเรียนสังคมศึกษา! คลิกที่แบนเนอร์ด้านบนเพื่อเข้าดูบทเรียนแต่ละวิชาได้ทันที',
-        body: 'นักเรียนสามารถเลือกเรียนได้ครบทั้ง 3 รายวิชา ได้แก่ วิชาหน้าที่พลเมือง วิชาสังคมศึกษา (เศรษฐศาสตร์ · ภูมิศาสตร์) และวิชาประวัติศาสตร์ พร้อมเนื้อหาปักหมุดด้านล่างครับ',
+        title: 'ยินดีต้อนรับสู่ห้องเรียนสังคมศึกษา คลิกเลือกรายวิชาเพื่อเข้าดูหัวข้อและสไลด์การสอน',
+        body: 'เลือกเรียนได้ทั้ง 3 รายวิชา ได้แก่ วิชาหน้าที่พลเมือง วิชาสังคมศึกษา และวิชาประวัติศาสตร์',
         tag: 'ประกาศสำคัญ', link_url: '#courses', is_pinned: true, is_active: true, created_at: now,
       },
       {
@@ -869,8 +869,8 @@ function renderHome(root) {
           </div>
           <div>
             <div class="kpi-label">เนื้อหา</div>
-            <div class="kpi-val num">${fmtNum(stats.lessonsCount)}<span>เนื้อหา</span></div>
-            <div class="kpi-sub">สไลด์ บทเรียน และใบงาน</div>
+            <div class="kpi-val num">${fmtNum(stats.lessonsCount)}<span>หัวข้อ</span></div>
+            <div class="kpi-sub">สไลด์ในแต่ละรายวิชา</div>
           </div>
         </a>
 
@@ -912,49 +912,34 @@ function renderHome(root) {
         ` : ''}
       </section>
 
-      <!-- 4. PINNED LESSONS / SLIDES SHOWCASE -->
+      <!-- 4. PINNED SLIDES / TOPICS (Shown only when teacher pins items) -->
       ${pinnedLessons.length ? `
         <section class="stack-sm" style="margin-top:4px;">
           <div class="sec-head">
             <div>
               <h2 style="display:flex;align-items:center;gap:8px;">
-                <span style="color:var(--warn);display:inline-flex;">${ic('thumbtack')}</span> เนื้อหาและสไลด์ปักหมุด
+                <span style="color:var(--warn);display:inline-flex;">${ic('thumbtack')}</span> ปักหมุด
               </h2>
-              <p>บทเรียนและสไลด์สำคัญที่คุณครูปักหมุดไว้ให้เปิดอ่านก่อน</p>
             </div>
-            <a href="#lessons" class="btn sm soft">ดูเนื้อหาทั้งหมด ${ic('arrow', 'ic-sm')}</a>
+            <a href="#lessons" class="btn sm soft">ดูทั้งหมด ${ic('arrow', 'ic-sm')}</a>
           </div>
           <div class="grid-2">
-            ${pinnedLessons.slice(0, 4).map(renderPinnedCard).join('')}
+            ${pinnedLessons.slice(0, 4).map((l) => renderTopicCard(l, true)).join('')}
           </div>
         </section>
       ` : ''}
 
-      <!-- 5. FEATURED COURSES -->
+      <!-- 5. SUBJECTS ONLY (Sub-topics live cleanly inside each subject) -->
       <section class="stack-sm" style="margin-top:4px;">
         <div class="sec-head">
           <div>
-            <h2>รายวิชาที่เปิดสอน</h2>
-            <p>เลือกรายวิชาเพื่อดูบทเรียน สไลด์การสอน หรือเปิดลิงก์ห้องเรียนออนไลน์</p>
+            <h2>รายวิชา</h2>
+            <p>คลิกที่รายวิชาเพื่อดูหัวข้อและสไลด์การสอน</p>
           </div>
-          <a href="#courses" class="btn sm soft">ดูรายวิชาทั้งหมด ${ic('arrow', 'ic-sm')}</a>
+          <a href="#courses" class="btn sm soft">ดูทั้งหมด ${ic('arrow', 'ic-sm')}</a>
         </div>
-        <div class="grid-2">
-          ${courses.slice(0, 4).map(renderCourseCard).join('')}
-        </div>
-      </section>
-
-      <!-- 6. LATEST LESSONS -->
-      <section class="stack-sm">
-        <div class="sec-head">
-          <div>
-            <h2>เนื้อหาและสื่อการสอนล่าสุด</h2>
-            <p>คลิกเพื่อเปิดอ่านเนื้อหา ดูรูปประกอบ และเลื่อนดูสไลด์ได้ทันที</p>
-          </div>
-          <a href="#lessons" class="btn sm soft">ดูทั้งหมด ${ic('arrow', 'ic-sm')}</a>
-        </div>
-        <div class="stack-sm">
-          ${allLessons.slice(0, 4).map(renderLessonRow).join('')}
+        <div class="grid-3">
+          ${courses.map(renderCourseCard).join('')}
         </div>
       </section>
     </div>
@@ -1031,25 +1016,33 @@ function getCourseById(courseId) {
   return state.data.courses.find((c) => String(c.id) === String(courseId));
 }
 
-function renderPinnedCard(l) {
+function renderTopicCard(l, showCourseBadge = false) {
   const c = getCourseById(l.course_id);
   return `
     <article class="pin-banner-card" data-open-lesson="${esc(l.id)}" role="button" tabindex="0">
-      <div class="pin-thumb ${l.image_url ? '' : 'no-img bg-pastel'}"
-           style="${l.image_url ? `background-image:url('${esc(l.image_url)}')` : ''}">
-        <span class="badge warn" style="box-shadow:var(--sh-1);">${ic('thumbtack', 'ic-sm')} ปักหมุด</span>
-        ${l.slide_url ? `<span class="badge pri" style="box-shadow:var(--sh-1);">${ic('slides', 'ic-sm')} มีสไลด์</span>` : ''}
-      </div>
-      <div class="pin-body">
-        <div class="row-wrap" style="gap:6px;">
-          ${c ? `<span class="badge pri">${esc(c.code ? `${c.code} · ` : '')}${esc(c.title)}</span>` : ''}
-          ${l.duration ? `<span class="muted sm">${esc(l.duration)}</span>` : ''}
+      ${l.image_url ? `
+        <div class="course-cover has-image">
+          <img src="${esc(l.image_url)}" alt="${esc(l.title)}" loading="lazy" />
         </div>
-        <h3 style="font-size:15.5px;line-height:1.35;">${esc(l.title)}</h3>
-        <p class="muted sm" style="flex:1;">${esc(l.summary || 'คลิกเพื่อเปิดอ่านเนื้อหาและดูสไลด์')}</p>
-        <div class="row-between" style="padding-top:6px;">
-          <span class="muted sm">${fmtDate(l.created_at)}</span>
-          <span class="btn xs soft">เปิดดู ${ic('arrow', 'ic-sm')}</span>
+      ` : `
+        <div class="pin-thumb no-img bg-pastel">
+          ${l.is_pinned ? `<span class="badge warn">${ic('thumbtack', 'ic-sm')} ปักหมุด</span>` : ''}
+          ${l.slide_url ? `<span class="badge ok">${ic('slides', 'ic-sm')} มีสไลด์</span>` : ''}
+        </div>
+      `}
+      <div class="pin-body">
+        ${(l.is_pinned || l.slide_url || (showCourseBadge && c)) ? `
+          <div class="row-wrap" style="gap:6px;">
+            ${l.is_pinned ? `<span class="badge warn">${ic('thumbtack', 'ic-sm')} ปักหมุด</span>` : ''}
+            ${l.slide_url ? `<span class="badge ok">${ic('slides', 'ic-sm')} มีสไลด์</span>` : ''}
+            ${showCourseBadge && c ? `<span class="badge pri">${esc(c.title)}</span>` : ''}
+          </div>
+        ` : ''}
+        <h3 style="font-size:16px;line-height:1.38;">${esc(l.title)}</h3>
+        ${l.summary ? `<p class="muted sm">${esc(l.summary)}</p>` : ''}
+        <div class="row-between" style="padding-top:6px;margin-top:auto;">
+          <span class="muted sm">${l.slide_url ? 'สไลด์พร้อมเปิดดู' : 'พื้นที่สไลด์'}</span>
+          <span class="btn xs soft">${l.slide_url ? 'เปิดสไลด์' : 'เปิดหัวข้อ'} ${ic('arrow', 'ic-sm')}</span>
         </div>
       </div>
     </article>
@@ -1060,7 +1053,11 @@ function renderCourseCard(c) {
   const hasExt = Boolean(c.link_url);
   const cnt = countLessonsForCourse(c.id);
   return `
-    <article class="course-card">
+    <article class="course-card clickable"
+             data-open-course="${esc(c.id)}"
+             data-course-url="${esc(c.link_url || '')}"
+             data-course-newtab="${c.open_new_tab ? '1' : '0'}"
+             role="button" tabindex="0">
       ${c.image_url ? `
         <div class="course-cover has-image">
           <img src="${esc(c.image_url)}" alt="${esc(c.title)}" loading="lazy" />
@@ -1075,47 +1072,23 @@ function renderCourseCard(c) {
         </div>
       `}
       <div class="course-body">
-        <div class="row-wrap" style="gap:6px;">
-          ${c.code ? `<span class="badge pri">${esc(c.code)}</span>` : ''}
-          ${c.level ? `<span class="badge">${esc(c.level)}</span>` : ''}
-        </div>
+        ${(c.code || c.level) ? `
+          <div class="row-wrap" style="gap:6px;">
+            ${c.code ? `<span class="badge pri">${esc(c.code)}</span>` : ''}
+            ${c.level ? `<span class="badge">${esc(c.level)}</span>` : ''}
+          </div>
+        ` : ''}
         <h3 class="course-title">${esc(c.title)}</h3>
-        <p class="course-desc">${esc(c.description || 'คลิกเพื่อดูรายละเอียดและเนื้อหาของรายวิชานี้')}</p>
-        <div class="course-foot">
-          <span class="muted sm row" style="gap:5px;">${ic('book', 'ic-sm')} ${cnt} เนื้อหา</span>
-          <button type="button" class="btn sm primary"
-                  data-open-course="${esc(c.id)}"
-                  data-course-url="${esc(c.link_url || '')}"
-                  data-course-newtab="${c.open_new_tab ? '1' : '0'}">
-            ${hasExt ? 'เข้าสู่ห้องเรียน' : 'ดูเนื้อหา'}
+        ${c.description ? `<p class="course-desc">${esc(c.description)}</p>` : ''}
+        <div class="course-foot" style="margin-top:auto;">
+          <span class="muted sm row" style="gap:5px;">${ic('book', 'ic-sm')} ${cnt} หัวข้อ</span>
+          <span class="btn sm primary">
+            ${hasExt ? 'เข้าสู่ห้องเรียน' : 'เข้าสู่วิชา'}
             ${ic(hasExt ? 'ext' : 'arrow', 'ic-sm')}
-          </button>
+          </span>
         </div>
       </div>
     </article>
-  `;
-}
-
-function renderLessonRow(l) {
-  const c = getCourseById(l.course_id);
-  return `
-    <div class="st-row clickable ${l.is_pinned ? 'is-pinned' : ''}" data-open-lesson="${esc(l.id)}" role="button" tabindex="0">
-      ${l.image_url
-        ? `<img class="lesson-mini-thumb" src="${esc(l.image_url)}" alt="" />`
-        : `<div class="kpi-icon c-pri" style="width:42px;height:42px;border-radius:13px;">${ic(l.slide_url ? 'slides' : 'book')}</div>`}
-      <div class="flex1">
-        <div class="row-wrap" style="gap:6px;margin-bottom:4px;">
-          ${l.is_pinned ? `<span class="badge warn">${ic('thumbtack', 'ic-sm')} ปักหมุด</span>` : ''}
-          ${l.slide_url ? `<span class="badge ok">${ic('slides', 'ic-sm')} สไลด์</span>` : ''}
-          ${c ? `<span class="badge pri">${esc(c.code ? `${c.code} · ` : '')}${esc(c.title)}</span>` : ''}
-          ${l.duration ? `<span class="badge">${ic('clock', 'ic-sm')} ${esc(l.duration)}</span>` : ''}
-          <span class="muted sm">${fmtDate(l.created_at)}</span>
-        </div>
-        <h3 style="font-size:15.5px;margin-bottom:2px;">${esc(l.title)}</h3>
-        <p class="muted sm">${esc(l.summary || 'คลิกเพื่อเปิดอ่านเนื้อหาทั้งหมด')}</p>
-      </div>
-      <span class="btn sm soft">${l.slide_url ? 'เปิดสไลด์' : 'อ่านเนื้อหา'} ${ic('arrow', 'ic-sm')}</span>
-    </div>
   `;
 }
 
@@ -1136,8 +1109,8 @@ function renderCourses(root) {
     <div class="stack">
       <div class="row-between">
         <div>
-          <h1 style="font-size:25px;font-weight:800;">รายวิชาทั้งหมด</h1>
-          <p class="muted" style="margin-top:3px;">เลือกดูรายวิชา บทเรียน หรือกดเข้าสู่ห้องเรียนออนไลน์</p>
+          <h1 style="font-size:25px;font-weight:800;">รายวิชา</h1>
+          <p class="muted" style="margin-top:3px;">คลิกที่รายวิชาเพื่อดูหัวข้อย่อยและสไลด์การสอน</p>
         </div>
         <div class="row-wrap">
           <label class="input-icon" style="width:240px;max-width:100%;">
@@ -1148,11 +1121,13 @@ function renderCourses(root) {
         </div>
       </div>
 
-      <div class="chips">
-        ${cats.map((cat) => `<button type="button" class="${state.courseFilter === cat ? 'on' : ''}" data-cat="${esc(cat)}">${esc(cat)}</button>`).join('')}
-      </div>
+      ${cats.length > 2 ? `
+        <div class="chips">
+          ${cats.map((cat) => `<button type="button" class="${state.courseFilter === cat ? 'on' : ''}" data-cat="${esc(cat)}">${esc(cat)}</button>`).join('')}
+        </div>
+      ` : ''}
 
-      ${list.length ? `<div class="grid-2">${list.map(renderCourseCard).join('')}</div>` : `<div class="empty-box">ไม่พบรายวิชาที่ตรงกับคำค้นหา</div>`}
+      ${list.length ? `<div class="grid-3">${list.map(renderCourseCard).join('')}</div>` : `<div class="empty-box">ไม่พบรายวิชาที่ตรงกับคำค้นหา</div>`}
     </div>
   `;
 
@@ -1170,52 +1145,74 @@ function renderCourses(root) {
 
 function renderLessons(root) {
   const isAdmin = state.user?.role === 'admin';
-  const courses = state.data.courses.filter((c) => c.is_active !== false);
+  const courses = state.data.courses
+    .filter((c) => c.is_active !== false)
+    .sort((a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0));
+  const activeCourse = state.lessonCourseFilter ? getCourseById(state.lessonCourseFilter) : null;
   const all = state.data.lessons
     .filter((l) => l.is_published !== false)
     .sort((a, b) => (b.is_pinned ? 1 : 0) - (a.is_pinned ? 1 : 0) || (Number(b.created_at) || 0) - (Number(a.created_at) || 0));
+
+  const courseScoped = state.lessonCourseFilter
+    ? all.filter((l) => String(l.course_id) === String(state.lessonCourseFilter))
+    : all;
+
   const q = state.lessonSearch.trim().toLowerCase();
-  const list = all.filter((l) => {
+  const list = courseScoped.filter((l) => {
     if (state.lessonPinnedOnly && !l.is_pinned) return false;
-    if (state.lessonCourseFilter && String(l.course_id) !== String(state.lessonCourseFilter)) return false;
     const c = getCourseById(l.course_id);
     if (q && !`${l.title} ${l.summary} ${l.content} ${c?.title || ''}`.toLowerCase().includes(q)) return false;
     return true;
   });
 
+  const pinnedInScope = courseScoped.filter((x) => x.is_pinned).length;
+
   root.innerHTML = `
     <div class="stack">
       <div class="row-between">
         <div>
-          <h1 style="font-size:25px;font-weight:800;">คลังเนื้อหาและสไลด์การสอน</h1>
-          <p class="muted" style="margin-top:3px;">เปิดอ่านบทเรียน ดูรูปประกอบ และเลื่อนดูสไลด์ที่ฝังไว้ได้ทันที</p>
+          ${activeCourse ? `
+            <div style="margin-bottom:8px;">
+              <a href="#courses" class="btn xs soft">${ic('chev-l', 'ic-sm')} กลับไปหน้ารายวิชา</a>
+            </div>
+          ` : ''}
+          <h1 style="font-size:25px;font-weight:800;">${activeCourse ? esc(activeCourse.title) : 'หัวข้อและสไลด์การสอน'}</h1>
+          <p class="muted" style="margin-top:3px;">
+            ${activeCourse ? `หัวข้อในรายวิชานี้ (${courseScoped.length} หัวข้อ) · คลิกที่หัวข้อเพื่อเปิดสไลด์` : 'เลือกวิชาหรือคลิกที่หัวข้อเพื่อเปิดสไลด์การสอน'}
+          </p>
         </div>
         <div class="row-wrap">
-          <select class="input" id="lesson-course" style="width:200px;">
-            <option value="">ทุกรายวิชา</option>
-            ${courses.map((c) => `<option value="${esc(c.id)}" ${String(state.lessonCourseFilter) === String(c.id) ? 'selected' : ''}>${esc(c.code ? `${c.code} · ` : '')}${esc(c.title)}</option>`).join('')}
-          </select>
-          <label class="input-icon" style="width:200px;">
+          <label class="input-icon" style="width:220px;max-width:100%;">
             ${ic('search')}
-            <input id="lesson-search" type="search" value="${esc(state.lessonSearch)}" placeholder="ค้นหาเนื้อหา..." />
+            <input id="lesson-search" type="search" value="${esc(state.lessonSearch)}" placeholder="ค้นหาหัวข้อ..." />
           </label>
-          ${isAdmin ? `<button type="button" class="btn sm primary" id="btn-quick-lesson">${ic('plus', 'ic-sm')} เพิ่มเนื้อหา / สไลด์</button>` : ''}
+          ${isAdmin ? `<button type="button" class="btn sm primary" id="btn-quick-lesson">${ic('plus', 'ic-sm')} เพิ่มหัวข้อ / สไลด์</button>` : ''}
         </div>
       </div>
 
       <div class="chips">
-        <button type="button" class="${!state.lessonPinnedOnly ? 'on' : ''}" id="flt-ls-all">ทั้งหมด (${all.length})</button>
-        <button type="button" class="${state.lessonPinnedOnly ? 'on' : ''}" id="flt-ls-pin">📌 เฉพาะที่ปักหมุด (${all.filter((x) => x.is_pinned).length})</button>
+        <button type="button" class="${!state.lessonCourseFilter ? 'on' : ''}" data-course-chip="">ทุกรายวิชา (${all.length})</button>
+        ${courses.map((c) => `
+          <button type="button" class="${String(state.lessonCourseFilter) === String(c.id) ? 'on' : ''}" data-course-chip="${esc(c.id)}">
+            ${esc(c.title)} (${countLessonsForCourse(c.id)})
+          </button>
+        `).join('')}
+        ${pinnedInScope > 0 ? `
+          <button type="button" class="${state.lessonPinnedOnly ? 'on' : ''}" id="flt-ls-pin">📌 ปักหมุด (${pinnedInScope})</button>
+        ` : ''}
       </div>
 
-      ${list.length ? `<div class="stack-sm">${list.map(renderLessonRow).join('')}</div>` : `<div class="empty-box">ยังไม่มีเนื้อหาในหมวดหมู่นี้</div>`}
+      ${list.length ? `<div class="grid-2">${list.map((l) => renderTopicCard(l, !activeCourse)).join('')}</div>` : `<div class="empty-box">ยังไม่มีหัวข้อในรายวิชานี้</div>`}
     </div>
   `;
 
   root.querySelector('#btn-quick-lesson')?.addEventListener('click', () => openLessonFormModal(null));
-  root.querySelector('#flt-ls-all').addEventListener('click', () => { state.lessonPinnedOnly = false; renderLessons(root); });
-  root.querySelector('#flt-ls-pin').addEventListener('click', () => { state.lessonPinnedOnly = true; renderLessons(root); });
-  root.querySelector('#lesson-course').addEventListener('change', (e) => { state.lessonCourseFilter = e.target.value; renderLessons(root); });
+  root.querySelector('#flt-ls-pin')?.addEventListener('click', () => { state.lessonPinnedOnly = !state.lessonPinnedOnly; renderLessons(root); });
+  root.querySelectorAll('[data-course-chip]').forEach((b) => b.addEventListener('click', () => {
+    state.lessonCourseFilter = b.dataset.courseChip;
+    state.lessonPinnedOnly = false;
+    window.location.hash = state.lessonCourseFilter ? `#lessons?course=${encodeURIComponent(state.lessonCourseFilter)}` : '#lessons';
+  }));
   root.querySelector('#lesson-search').addEventListener('input', (e) => {
     state.lessonSearch = e.target.value;
     renderLessons(root);
@@ -1227,15 +1224,18 @@ function renderLessons(root) {
 }
 
 function bindCourseLessonClicks(root) {
-  root.querySelectorAll('[data-open-course]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (btn.dataset.courseUrl) {
-        navigateLink(btn.dataset.courseUrl, btn.dataset.courseNewtab === '1');
+  root.querySelectorAll('[data-open-course]').forEach((el) => {
+    const open = () => {
+      if (el.dataset.courseUrl) {
+        navigateLink(el.dataset.courseUrl, el.dataset.courseNewtab === '1');
       } else {
-        state.lessonCourseFilter = btn.dataset.openCourse;
-        window.location.hash = `#lessons?course=${encodeURIComponent(btn.dataset.openCourse)}`;
+        state.lessonCourseFilter = el.dataset.openCourse;
+        state.lessonPinnedOnly = false;
+        window.location.hash = `#lessons?course=${encodeURIComponent(el.dataset.openCourse)}`;
       }
-    });
+    };
+    el.addEventListener('click', open);
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
   });
   root.querySelectorAll('[data-open-lesson]').forEach((card) => {
     const open = () => {
@@ -1257,33 +1257,42 @@ function openLessonModal(l) {
       <div class="row-between">
         <div class="row-wrap" style="gap:7px;">
           ${l.is_pinned ? `<span class="badge warn">${ic('thumbtack', 'ic-sm')} ปักหมุด</span>` : ''}
-          ${c ? `<span class="badge pri">${esc(c.code ? `${c.code} · ` : '')}${esc(c.title)}</span>` : ''}
+          ${c ? `<span class="badge pri">${esc(c.title)}</span>` : ''}
           ${l.duration ? `<span class="badge">${ic('clock', 'ic-sm')} ${esc(l.duration)}</span>` : ''}
-          <span class="muted sm">อัปเดต ${fmtDate(l.created_at)}</span>
         </div>
-        ${isAdmin ? `<button type="button" class="btn xs soft" id="btn-edit-this-lesson">${ic('edit', 'ic-sm')} แก้ไขเนื้อหานี้</button>` : ''}
+        ${isAdmin ? `<button type="button" class="btn xs primary" id="btn-edit-this-lesson">${ic('slides', 'ic-sm')} ${embedUrl ? 'แก้ไขสไลด์' : '+ ใส่ลิงก์สไลด์'}</button>` : ''}
       </div>
-
-      ${l.image_url ? `<img class="lesson-hero-img" src="${esc(l.image_url)}" alt="${esc(l.title)}" />` : ''}
 
       ${embedUrl ? `
         <div class="stack-sm" style="gap:8px;">
           <div class="row-between">
             <span class="sm" style="font-weight:700;color:var(--pri-deep);display:inline-flex;align-items:center;gap:6px;">
-              ${ic('slides', 'ic-sm')} สไลด์ / สื่อประกอบการสอน
+              ${ic('slides', 'ic-sm')} สไลด์ประกอบการสอน
             </span>
             <a href="${esc(sanitizeUrl(l.slide_url))}" target="_blank" rel="noopener noreferrer" class="btn xs">
               เปิดเต็มจอ ${ic('ext', 'ic-sm')}
             </a>
           </div>
           <div class="slide-frame-wrap">
-            <iframe src="${esc(embedUrl)}" title="สไลด์ประกอบการสอน" loading="lazy" allowfullscreen allow="autoplay; fullscreen"></iframe>
+            <iframe src="${esc(embedUrl)}" title="${esc(l.title)}" loading="lazy" allowfullscreen allow="autoplay; fullscreen"></iframe>
           </div>
         </div>
-      ` : ''}
+      ` : `
+        ${l.image_url ? `<img class="lesson-hero-img" src="${esc(l.image_url)}" alt="${esc(l.title)}" />` : ''}
+        <div class="slide-empty-slot">
+          <div class="kpi-icon c-pri" style="width:44px;height:44px;border-radius:14px;">${ic('slides', 'ic-lg')}</div>
+          <div style="font-weight:700;color:var(--ink);">พื้นที่สำหรับสไลด์การสอน</div>
+          ${isAdmin ? `
+            <p class="muted sm">วางลิงก์ Google Slides, Canva, YouTube หรือ PDF เพื่อแสดงสไลด์ในหัวข้อนี้</p>
+            <button type="button" class="btn sm primary" id="btn-add-slide-slot">${ic('plus', 'ic-sm')} ใส่ลิงก์สไลด์ตอนนี้</button>
+          ` : `
+            <p class="muted sm">ยังไม่ได้แนบสไลด์สำหรับหัวข้อนี้</p>
+          `}
+        </div>
+      `}
 
       ${l.summary ? `<p style="font-weight:600;color:var(--ink);">${esc(l.summary)}</p>` : ''}
-      <div class="lesson-prose">${esc(l.content || 'ยังไม่มีรายละเอียดเพิ่มเติม')}</div>
+      ${l.content ? `<div class="lesson-prose">${esc(l.content)}</div>` : ''}
 
       ${l.resource_url ? `
         <div class="row-between" style="padding-top:6px;">
@@ -1297,10 +1306,12 @@ function openLessonModal(l) {
   `, {
     large: true,
     onMount: (m) => {
-      m.querySelector('#btn-edit-this-lesson')?.addEventListener('click', () => {
+      const openEdit = () => {
         closeModal();
         openLessonFormModal(l);
-      });
+      };
+      m.querySelector('#btn-edit-this-lesson')?.addEventListener('click', openEdit);
+      m.querySelector('#btn-add-slide-slot')?.addEventListener('click', openEdit);
     },
   });
 }
