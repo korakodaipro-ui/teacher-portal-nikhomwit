@@ -1,19 +1,10 @@
 /**
- * เว็บไซต์พอร์ทัลคุณครู (Teacher Portal) — ตัวเชื่อม Google Sheets (Apps Script v1)
+ * เว็บไซต์พอร์ทัลคุณครู (Teacher Portal) — ตัวเชื่อม Google Sheets (Apps Script v2)
  * รองรับซิงก์ข้อมูล 2 ทางแบบเรียลไทม์ระหว่างหน้าเว็บ GitHub Pages และ Google Sheets:
- * - แบนเนอร์กดไปต่อ (หัวข้อ, คำอธิบาย, ลิงก์ปลายทาง, รูปภาพ, ลำดับ)
- * - รายวิชา, เนื้อหาบทเรียน, แถบประกาศ
- * - สมัครสมาชิก/บัญชีผู้ใช้, กล่องข้อความติดต่อคุณครู, และการตั้งค่าเว็บไซต์
- *
- * วิธีติดตั้ง (ทำครั้งเดียว ใช้เวลา 2 นาที):
- * 1. สร้างหรือเปิด Google Sheet ใหม่ -> เมนู ส่วนขยาย (Extensions) -> Apps Script
- * 2. ลบโค้ดเดิมทั้งหมด แล้ววางโค้ดนี้ลงไป -> กดบันทึก (Ctrl+S)
- * 3. กด ทำให้ใช้งานได้ (Deploy) -> การทำให้ใช้งานได้รายการใหม่ (New deployment)
- *    - ประเภท: เว็บแอป (Web app)
- *    - เรียกใช้ในฐานะ (Execute as): ฉัน (Me)
- *    - ผู้ที่มีสิทธิ์เข้าถึง (Who has access): ทุกคน (Anyone)
- * 4. กด อนุญาตสิทธิ์ (Authorize) แล้วคัดลอก URL ที่ลงท้ายด้วย /exec
- * 5. นำ URL ไปวางในหน้าเว็บ -> เมนู หลังบ้าน -> ตั้งค่า & Google Sheets -> กด บันทึกและเชื่อมต่อ
+ * - แบนเนอร์กดไปต่อ (รูปภาพ, โหมดรูปเต็มใบ image_only, ลิงก์ปลายทาง, ลำดับ)
+ * - รายวิชา (รูปปก, ลิงก์ห้องเรียนภายนอก, หมวดหมู่)
+ * - เนื้อหาบทเรียน (รูปประกอบ, ฝังสไลด์ Google Slides/Canva/YouTube/PDF, ปักหมุดเนื้อหา is_pinned)
+ * - แถบประกาศ, สมัครสมาชิก/บัญชีผู้ใช้, กล่องข้อความติดต่อคุณครู, และการตั้งค่าเว็บไซต์
  */
 
 var TZ = 'Asia/Bangkok';
@@ -35,9 +26,15 @@ function getSheet_(name, headers, bg) {
     sh.appendRow(headers);
     sh.getRange(1, 1, 1, headers.length)
       .setFontWeight('bold')
-      .setBackground(bg || '#0f766e')
+      .setBackground(bg || '#3b738f')
       .setFontColor('#ffffff');
     sh.setFrozenRows(1);
+  } else if (sh.getLastColumn() < headers.length) {
+    sh.getRange(1, 1, 1, headers.length).setValues([headers]);
+    sh.getRange(1, 1, 1, headers.length)
+      .setFontWeight('bold')
+      .setBackground(bg || '#3b738f')
+      .setFontColor('#ffffff');
   }
   return sh;
 }
@@ -45,44 +42,44 @@ function getSheet_(name, headers, bg) {
 function getBannersSheet_() {
   return getSheet_(SHEETS.BANNERS, [
     'id', 'title', 'subtitle', 'badge', 'cta_label', 'link_url',
-    'open_new_tab', 'image_url', 'theme', 'sort_order', 'is_active', 'updated_at'
-  ], '#0f766e');
+    'open_new_tab', 'image_url', 'theme', 'sort_order', 'is_active', 'image_only', 'updated_at'
+  ], '#3b738f');
 }
 
 function getCoursesSheet_() {
   return getSheet_(SHEETS.COURSES, [
     'id', 'code', 'title', 'level', 'category', 'description',
     'link_url', 'open_new_tab', 'image_url', 'theme', 'sort_order', 'is_active', 'updated_at'
-  ], '#0369a1');
+  ], '#478978');
 }
 
 function getLessonsSheet_() {
   return getSheet_(SHEETS.LESSONS, [
     'id', 'course_id', 'title', 'summary', 'content', 'resource_url',
-    'resource_label', 'duration', 'is_published', 'created_at'
-  ], '#1e3a5f');
+    'resource_label', 'duration', 'is_published', 'created_at', 'image_url', 'slide_url', 'is_pinned'
+  ], '#355c7d');
 }
 
 function getAnnouncementsSheet_() {
   return getSheet_(SHEETS.ANNOUNCEMENTS, [
     'id', 'title', 'body', 'tag', 'link_url', 'is_pinned', 'is_active', 'created_at'
-  ], '#b45309');
+  ], '#b07d4f');
 }
 
 function getUsersSheet_() {
   return getSheet_(SHEETS.USERS, [
     'id', 'username', 'pass_hash', 'role', 'display_name', 'classroom', 'email', 'created_at'
-  ], '#334155');
+  ], '#475569');
 }
 
 function getMessagesSheet_() {
   return getSheet_(SHEETS.MESSAGES, [
     'id', 'sender_name', 'sender_contact', 'subject', 'body', 'is_read', 'created_at'
-  ], '#4338ca');
+  ], '#526d82');
 }
 
 function getSettingsSheet_() {
-  return getSheet_(SHEETS.SETTINGS, ['key', 'value', 'updated_at'], '#0f172a');
+  return getSheet_(SHEETS.SETTINGS, ['key', 'value', 'updated_at'], '#334155');
 }
 
 function json_(obj) {
@@ -92,6 +89,13 @@ function json_(obj) {
 
 function nowStr_() {
   return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss');
+}
+
+function asBool_(v, defVal) {
+  if (v === '' || v === null || v === undefined) return defVal;
+  if (v === true || v === 1 || String(v) === 'true' || String(v) === '1') return true;
+  if (v === false || v === 0 || String(v) === 'false' || String(v) === '0') return false;
+  return defVal;
 }
 
 function readTable_(sh) {
@@ -166,11 +170,12 @@ function doGet(e) {
         badge: String(b.badge || ''),
         cta_label: String(b.cta_label || 'กดเพื่อไปต่อ'),
         link_url: String(b.link_url || '#courses'),
-        open_new_tab: b.open_new_tab === true || b.open_new_tab === 1 || String(b.open_new_tab) === 'true' || String(b.open_new_tab) === '1',
+        open_new_tab: asBool_(b.open_new_tab, false),
         image_url: String(b.image_url || ''),
-        theme: String(b.theme || 'emerald'),
+        theme: String(b.theme || 'mist'),
         sort_order: Number(b.sort_order || 1),
-        is_active: !(b.is_active === false || b.is_active === 0 || String(b.is_active) === 'false' || String(b.is_active) === '0')
+        is_active: asBool_(b.is_active, true),
+        image_only: asBool_(b.image_only, false)
       };
     });
     var courses = readTable_(getCoursesSheet_()).map(function (c) {
@@ -182,11 +187,11 @@ function doGet(e) {
         category: String(c.category || 'วิชาพื้นฐาน'),
         description: String(c.description || ''),
         link_url: String(c.link_url || ''),
-        open_new_tab: c.open_new_tab === true || c.open_new_tab === 1 || String(c.open_new_tab) === 'true' || String(c.open_new_tab) === '1',
+        open_new_tab: asBool_(c.open_new_tab, false),
         image_url: String(c.image_url || ''),
-        theme: String(c.theme || 'emerald'),
+        theme: String(c.theme || 'mist'),
         sort_order: Number(c.sort_order || 1),
-        is_active: !(c.is_active === false || c.is_active === 0 || String(c.is_active) === 'false' || String(c.is_active) === '0')
+        is_active: asBool_(c.is_active, true)
       };
     });
     var lessons = readTable_(getLessonsSheet_()).map(function (l) {
@@ -199,8 +204,11 @@ function doGet(e) {
         resource_url: String(l.resource_url || ''),
         resource_label: String(l.resource_label || 'เปิดเอกสาร / ลิงก์เพิ่มเติม'),
         duration: String(l.duration || ''),
-        is_published: !(l.is_published === false || l.is_published === 0 || String(l.is_published) === 'false' || String(l.is_published) === '0'),
-        created_at: Number(l.created_at || Date.now())
+        is_published: asBool_(l.is_published, true),
+        created_at: Number(l.created_at || Date.now()),
+        image_url: String(l.image_url || ''),
+        slide_url: String(l.slide_url || ''),
+        is_pinned: asBool_(l.is_pinned, false)
       };
     });
     var announcements = readTable_(getAnnouncementsSheet_()).map(function (a) {
@@ -210,8 +218,8 @@ function doGet(e) {
         body: String(a.body || ''),
         tag: String(a.tag || 'ประกาศ'),
         link_url: String(a.link_url || ''),
-        is_pinned: a.is_pinned === true || a.is_pinned === 1 || String(a.is_pinned) === 'true' || String(a.is_pinned) === '1',
-        is_active: !(a.is_active === false || a.is_active === 0 || String(a.is_active) === 'false' || String(a.is_active) === '0'),
+        is_pinned: asBool_(a.is_pinned, false),
+        is_active: asBool_(a.is_active, true),
         created_at: Number(a.created_at || Date.now())
       };
     });
@@ -234,14 +242,14 @@ function doGet(e) {
         sender_contact: String(m.sender_contact || ''),
         subject: String(m.subject || ''),
         body: String(m.body || ''),
-        is_read: m.is_read === true || m.is_read === 1 || String(m.is_read) === 'true' || String(m.is_read) === '1',
+        is_read: asBool_(m.is_read, false),
         created_at: Number(m.created_at || Date.now())
       };
     });
 
     return json_({
       ok: true,
-      version: 1,
+      version: 2,
       ts: Date.now(),
       sheet: SpreadsheetApp.getActiveSpreadsheet().getName(),
       banners: banners,
@@ -256,7 +264,7 @@ function doGet(e) {
 
   return json_({
     ok: true,
-    version: 1,
+    version: 2,
     sheet: SpreadsheetApp.getActiveSpreadsheet().getName(),
     ts: Date.now()
   });
@@ -275,7 +283,8 @@ function doPost(e) {
       status = upsertRow_(getBannersSheet_(), d.id, [
         d.id, d.title || '', d.subtitle || '', d.badge || '', d.cta_label || 'กดเพื่อไปต่อ',
         d.link_url || '#courses', d.open_new_tab ? 1 : 0, d.image_url || '',
-        d.theme || 'emerald', Number(d.sort_order || 1), d.is_active === false ? 0 : 1, nowStr_()
+        d.theme || 'mist', Number(d.sort_order || 1), d.is_active === false ? 0 : 1,
+        d.image_only ? 1 : 0, nowStr_()
       ]);
     } else if (action === 'deleteBanner') {
       status = deleteById_(getBannersSheet_(), d.id);
@@ -283,7 +292,7 @@ function doPost(e) {
       status = upsertRow_(getCoursesSheet_(), d.id, [
         d.id, d.code || '', d.title || '', d.level || '', d.category || 'วิชาพื้นฐาน',
         d.description || '', d.link_url || '', d.open_new_tab ? 1 : 0, d.image_url || '',
-        d.theme || 'emerald', Number(d.sort_order || 1), d.is_active === false ? 0 : 1, nowStr_()
+        d.theme || 'mist', Number(d.sort_order || 1), d.is_active === false ? 0 : 1, nowStr_()
       ]);
     } else if (action === 'deleteCourse') {
       status = deleteById_(getCoursesSheet_(), d.id);
@@ -291,7 +300,8 @@ function doPost(e) {
       status = upsertRow_(getLessonsSheet_(), d.id, [
         d.id, d.course_id || '', d.title || '', d.summary || '', d.content || '',
         d.resource_url || '', d.resource_label || 'เปิดเอกสาร / ลิงก์เพิ่มเติม',
-        d.duration || '', d.is_published === false ? 0 : 1, Number(d.created_at || Date.now())
+        d.duration || '', d.is_published === false ? 0 : 1, Number(d.created_at || Date.now()),
+        d.image_url || '', d.slide_url || '', d.is_pinned ? 1 : 0
       ]);
     } else if (action === 'deleteLesson') {
       status = deleteById_(getLessonsSheet_(), d.id);
@@ -330,20 +340,19 @@ function doPost(e) {
       }
       status = 'saved';
     } else if (action === 'seedAll') {
-      // Initial push from client when spreadsheet is brand new
       if (d.banners && getBannersSheet_().getLastRow() < 2) {
         d.banners.forEach(function (b) {
-          getBannersSheet_().appendRow([b.id, b.title, b.subtitle, b.badge, b.cta_label, b.link_url, b.open_new_tab ? 1 : 0, b.image_url || '', b.theme || 'emerald', b.sort_order || 1, b.is_active === false ? 0 : 1, nowStr_()]);
+          getBannersSheet_().appendRow([b.id, b.title, b.subtitle, b.badge, b.cta_label, b.link_url, b.open_new_tab ? 1 : 0, b.image_url || '', b.theme || 'mist', b.sort_order || 1, b.is_active === false ? 0 : 1, b.image_only ? 1 : 0, nowStr_()]);
         });
       }
       if (d.courses && getCoursesSheet_().getLastRow() < 2) {
         d.courses.forEach(function (c) {
-          getCoursesSheet_().appendRow([c.id, c.code, c.title, c.level, c.category, c.description, c.link_url || '', c.open_new_tab ? 1 : 0, c.image_url || '', c.theme || 'emerald', c.sort_order || 1, c.is_active === false ? 0 : 1, nowStr_()]);
+          getCoursesSheet_().appendRow([c.id, c.code, c.title, c.level, c.category, c.description, c.link_url || '', c.open_new_tab ? 1 : 0, c.image_url || '', c.theme || 'mist', c.sort_order || 1, c.is_active === false ? 0 : 1, nowStr_()]);
         });
       }
       if (d.lessons && getLessonsSheet_().getLastRow() < 2) {
         d.lessons.forEach(function (l) {
-          getLessonsSheet_().appendRow([l.id, l.course_id || '', l.title, l.summary, l.content, l.resource_url || '', l.resource_label || '', l.duration || '', l.is_published === false ? 0 : 1, l.created_at || Date.now()]);
+          getLessonsSheet_().appendRow([l.id, l.course_id || '', l.title, l.summary, l.content, l.resource_url || '', l.resource_label || '', l.duration || '', l.is_published === false ? 0 : 1, l.created_at || Date.now(), l.image_url || '', l.slide_url || '', l.is_pinned ? 1 : 0]);
         });
       }
       if (d.announcements && getAnnouncementsSheet_().getLastRow() < 2) {
@@ -367,7 +376,7 @@ function doPost(e) {
       return json_({ ok: false, error: 'Unknown action: ' + action });
     }
 
-    return json_({ ok: true, status: status, ts: Date.now() });
+    return json_({ ok: true, version: 2, status: status, ts: Date.now() });
   } catch (err) {
     return json_({ ok: false, error: String(err) });
   } finally {

@@ -1,11 +1,11 @@
 {
   "name": "ห้องเรียนออนไลน์คุณครู",
   "short_name": "ห้องเรียนครู",
-  "description": "เว็บไซต์พอร์ทัลคุณครู โทนฟ้า-เขียวมิ้นต์ พร้อมแบนเนอร์กดไปต่อ รายวิชา เนื้อหา ประกาศ และเชื่อมต่อ Google Sheets",
+  "description": "เว็บไซต์พอร์ทัลคุณครู โทนฟ้า-เขียวละมุนสบายตา พร้อมแบนเนอร์กดไปต่อ สไลด์การสอน ปักหมุดเนื้อหา และเชื่อมต่อ Google Sheets",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#f1f9fe",
-  "theme_color": "#0ea5e9",
+  "background_color": "#f6f9fb",
+  "theme_color": "#45829c",
   "icons": [
     {
       "src": "icons/icon.svg",
