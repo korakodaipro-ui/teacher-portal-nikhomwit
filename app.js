@@ -772,46 +772,58 @@ function renderHome(root) {
         </div>
       ` : ''}
 
-      <!-- 1. HERO CLICKABLE BANNER CAROUSEL -->
-      <section class="hero-stage" id="hero-stage" aria-label="แบนเนอร์ประชาสัมพันธ์">
+      <!-- 1. AUTO-SLIDING HERO CLICKABLE BANNER CAROUSEL -->
+      <section class="hero-stage" id="hero-stage" style="--slide-ms:4500ms;" aria-label="แบนเนอร์ประชาสัมพันธ์">
         ${banners.length ? (() => {
           const curBanner = banners[state.slideIndex] || banners[0];
           return `
-            <div class="hero-track">
-              ${banners.map((b, idx) => {
-                const isImgOnly = Boolean(b.image_url && b.image_only);
-                return `
-                  <div class="hero-slide ${idx === state.slideIndex ? 'active' : ''} ${b.image_url ? 'has-image' : `bg-${esc(b.theme || 'mist')}`} ${isImgOnly ? 'image-only' : ''}"
-                       data-slide-idx="${idx}"
-                       data-link="${esc(b.link_url || '#courses')}"
-                       data-new-tab="${b.open_new_tab ? '1' : '0'}"
-                       role="link" tabindex="${idx === state.slideIndex ? '0' : '-1'}"
-                       style="${b.image_url && !isImgOnly ? `background-image:url('${esc(b.image_url)}')` : ''}">
-                    ${isImgOnly ? `
-                      <img class="hero-banner-img" src="${esc(b.image_url)}" alt="${esc(b.title)}" />
-                    ` : `
-                      <div class="hero-copy">
-                        ${b.badge ? `<span class="hero-pill"><span class="live-dot"></span>${esc(b.badge)}</span>` : ''}
-                        <h1 class="hero-title">${esc(b.title)}</h1>
-                        ${b.subtitle ? `<p class="hero-sub">${esc(b.subtitle)}</p>` : ''}
-                        <div class="hero-actions">
-                          <span class="hero-cta">
-                            <span>${esc(b.cta_label || 'กดเพื่อไปต่อ')}</span>
-                            <span class="arrow">${ic(b.open_new_tab ? 'ext' : 'arrow', 'ic-sm')}</span>
-                          </span>
-                          <span class="hero-hint">คลิกที่แบนเนอร์เพื่อไปต่อ</span>
+            <div class="hero-viewport">
+              <div class="hero-track" id="hero-track" style="transform:translate3d(-${state.slideIndex * 100}%,0,0);">
+                ${banners.map((b, idx) => {
+                  const isImgOnly = Boolean(b.image_url && b.image_only);
+                  return `
+                    <div class="hero-slide ${idx === state.slideIndex ? 'active' : ''} ${b.image_url ? 'has-image' : `bg-${esc(b.theme || 'mist')}`} ${isImgOnly ? 'image-only' : ''}"
+                         data-slide-idx="${idx}"
+                         data-link="${esc(b.link_url || '#courses')}"
+                         data-new-tab="${b.open_new_tab ? '1' : '0'}"
+                         role="link" tabindex="${idx === state.slideIndex ? '0' : '-1'}"
+                         style="${b.image_url && !isImgOnly ? `background-image:url('${esc(b.image_url)}')` : ''}">
+                      ${isImgOnly ? `
+                        <img class="hero-banner-img" src="${esc(b.image_url)}" alt="${esc(b.title)}" />
+                      ` : `
+                        <div class="hero-copy">
+                          ${b.badge ? `<span class="hero-pill"><span class="live-dot"></span>${esc(b.badge)}</span>` : ''}
+                          <h1 class="hero-title">${esc(b.title)}</h1>
+                          ${b.subtitle ? `<p class="hero-sub">${esc(b.subtitle)}</p>` : ''}
+                          <div class="hero-actions">
+                            <span class="hero-cta">
+                              <span>${esc(b.cta_label || 'กดเพื่อไปต่อ')}</span>
+                              <span class="arrow">${ic(b.open_new_tab ? 'ext' : 'arrow', 'ic-sm')}</span>
+                            </span>
+                            <span class="hero-hint">คลิกที่แบนเนอร์เพื่อไปต่อ</span>
+                          </div>
                         </div>
-                      </div>
-                      ${!b.image_url ? `
-                        <div class="hero-art" aria-hidden="true">
-                          <svg><use href="#art-portal"/></svg>
-                        </div>
-                      ` : ''}
-                    `}
-                  </div>
-                `;
-              }).join('')}
+                        ${!b.image_url ? `
+                          <div class="hero-art" aria-hidden="true">
+                            <svg><use href="#art-portal"/></svg>
+                          </div>
+                        ` : ''}
+                      `}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+              ${banners.length > 1 ? `
+                <button type="button" class="hero-float-arrow prev" id="hero-float-prev" aria-label="แบนเนอร์ก่อนหน้า">${ic('chev-l')}</button>
+                <button type="button" class="hero-float-arrow next" id="hero-float-next" aria-label="แบนเนอร์ถัดไป">${ic('chev-r')}</button>
+              ` : ''}
             </div>
+
+            ${banners.length > 1 ? `
+              <div class="hero-progress" aria-hidden="true">
+                <div class="hero-progress-fill" id="hero-progress-fill"></div>
+              </div>
+            ` : ''}
 
             <div class="hero-footer-bar">
               <div class="hero-footer-info" id="hero-footer-go" title="คลิกเพื่อไปยังปลายทางของแบนเนอร์นี้">
@@ -827,6 +839,8 @@ function renderHome(root) {
                   <div class="hero-dots-inline" id="hero-dots">
                     ${banners.map((_, i) => `<button type="button" class="hero-dot ${i === state.slideIndex ? 'active' : ''}" data-dot="${i}" aria-label="สไลด์ ${i + 1}"></button>`).join('')}
                   </div>
+                  <span class="hero-slide-count num hide-mobile" id="hero-slide-count">${state.slideIndex + 1}/${banners.length}</span>
+                  <button type="button" class="icon-btn" style="width:30px;height:30px;" id="hero-toggle" title="หยุด/เล่นสไลด์อัตโนมัติ" aria-label="หยุดหรือเล่นสไลด์อัตโนมัติ">${ic('pause', 'ic-sm')}</button>
                   <button type="button" class="icon-btn" style="width:30px;height:30px;" id="hero-prev" aria-label="ก่อนหน้า">${ic('chev-l', 'ic-sm')}</button>
                   <button type="button" class="icon-btn" style="width:30px;height:30px;" id="hero-next" aria-label="ถัดไป">${ic('chev-r', 'ic-sm')}</button>
                 ` : ''}
@@ -892,32 +906,57 @@ function renderHome(root) {
         </a>
       </section>
 
-      <!-- 3. ANNOUNCEMENT BAR ( | ประกาศ | ... ) -->
-      <section class="announce-bar" aria-label="แถบประกาศ">
-        <div class="announce-pill">
-          <span class="live-dot"></span>
-          <span>${esc(activeAnn?.tag || 'ประกาศ')}</span>
-        </div>
-        <div class="announce-sep" aria-hidden="true"></div>
-        <div class="announce-main" id="ann-open" title="คลิกเพื่ออ่านประกาศฉบับเต็ม">
-          <span class="announce-title">${esc(activeAnn ? activeAnn.title : 'ยังไม่มีประกาศในขณะนี้')}</span>
-          ${activeAnn ? `<span class="announce-date">${fmtDate(activeAnn.created_at)}</span>` : ''}
-        </div>
-        ${announcements.length > 1 ? `
-          <div class="announce-nav">
-            <button type="button" class="icon-btn" id="ann-prev" aria-label="ประกาศก่อนหน้า">${ic('chev-l', 'ic-sm')}</button>
-            <span class="muted num sm" style="min-width:28px;text-align:center;">${state.annIndex + 1}/${announcements.length}</span>
-            <button type="button" class="icon-btn" id="ann-next" aria-label="ประกาศถัดไป">${ic('chev-r', 'ic-sm')}</button>
+      <!-- 3. SCROLLING MARQUEE ANNOUNCEMENT BAR -->
+      ${(() => {
+        const items = announcements.length
+          ? (announcements.length === 1 ? [announcements[0], announcements[0]] : announcements)
+          : [];
+        const totalChars = items.reduce((sum, a) => sum + (a.title || '').length + 12, 0);
+        const durSec = Math.max(18, Math.min(44, Math.round(totalChars * 0.22)));
+        const renderGroup = (ariaHidden = false) => `
+          <div class="announce-ticker-group" ${ariaHidden ? 'aria-hidden="true"' : ''}>
+            ${items.map((a) => `
+              <button type="button" class="announce-item" data-ann-id="${esc(a.id)}" ${ariaHidden ? 'tabindex="-1"' : ''} title="คลิกเพื่ออ่านประกาศฉบับเต็ม">
+                <span class="announce-tag-mini">${esc(a.tag || 'ประกาศ')}</span>
+                <span>${esc(a.title)}</span>
+                <span class="announce-date">${fmtDate(a.created_at)}</span>
+              </button>
+              <span class="announce-star" aria-hidden="true">✦</span>
+            `).join('')}
           </div>
-        ` : ''}
-      </section>
+        `;
+        return `
+          <section class="announce-bar" id="announce-bar" aria-label="ป้ายประกาศเลื่อนอัตโนมัติ">
+            <div class="announce-pill">
+              <span class="live-dot"></span>
+              ${ic('megaphone', 'ic-sm')}
+              <span>ประกาศ</span>
+            </div>
+            <div class="announce-sep" aria-hidden="true"></div>
+            ${items.length ? `
+              <div class="announce-ticker" style="--ticker-dur:${durSec}s;">
+                <div class="announce-ticker-track">
+                  ${renderGroup(false)}
+                  ${renderGroup(true)}
+                </div>
+              </div>
+              <div class="announce-nav">
+                <button type="button" class="icon-btn" id="ann-toggle" title="หยุด/เล่นป้ายประกาศเลื่อน" aria-label="หยุดหรือเล่นป้ายประกาศ">${ic('pause', 'ic-sm')}</button>
+                <button type="button" class="icon-btn" id="ann-all" title="ดูประกาศทั้งหมด" aria-label="ดูประกาศทั้งหมด">${ic('list', 'ic-sm')}</button>
+              </div>
+            ` : `
+              <div class="flex1 muted sm" style="padding:0 10px;">ยังไม่มีประกาศในขณะนี้</div>
+            `}
+          </section>
+        `;
+      })()}
 
       <!-- 4. PINNED SLIDES / TOPICS (Shown only when teacher pins items) -->
       ${pinnedLessons.length ? `
         <section class="stack-sm" style="margin-top:4px;">
           <div class="sec-head">
             <div>
-              <h2 style="display:flex;align-items:center;gap:8px;">
+              <h2>
                 <span style="color:var(--warn);display:inline-flex;">${ic('thumbtack')}</span> ปักหมุด
               </h2>
             </div>
@@ -951,12 +990,26 @@ function renderHome(root) {
   root.querySelector('#qb-course')?.addEventListener('click', () => openCourseModal(null));
   root.querySelector('#qb-ann')?.addEventListener('click', () => openAnnFormModal(null));
 
-  // Hero Carousel
+  // Auto-Sliding Horizontal Hero Carousel
+  const SLIDE_MS = 4500;
   const stage = root.querySelector('#hero-stage');
+  const track = root.querySelector('#hero-track');
+  const progressFill = root.querySelector('#hero-progress-fill');
+  const heroToggleBtn = root.querySelector('#hero-toggle');
+  let heroManualPaused = false;
+
+  const restartProgress = () => {
+    if (!progressFill) return;
+    progressFill.style.animation = 'none';
+    void progressFill.offsetWidth;
+    progressFill.style.animation = '';
+  };
+
   const setSlide = (next) => {
     if (!banners.length) return;
     state.slideIndex = (next + banners.length) % banners.length;
     const activeB = banners[state.slideIndex];
+    if (track) track.style.transform = `translate3d(-${state.slideIndex * 100}%, 0, 0)`;
     stage.querySelectorAll('.hero-slide').forEach((el, i) => {
       el.classList.toggle('active', i === state.slideIndex);
       el.tabIndex = i === state.slideIndex ? 0 : -1;
@@ -965,9 +1018,12 @@ function renderHome(root) {
     const fb = stage.querySelector('#hero-footer-badge');
     const ft = stage.querySelector('#hero-footer-title');
     const fc = stage.querySelector('#hero-footer-cta-txt');
+    const fcnt = stage.querySelector('#hero-slide-count');
     if (fb) fb.textContent = activeB.badge || 'แบนเนอร์';
     if (ft) ft.textContent = activeB.title || '';
     if (fc) fc.textContent = activeB.cta_label || 'กดไปต่อ';
+    if (fcnt) fcnt.textContent = `${state.slideIndex + 1}/${banners.length}`;
+    restartProgress();
   };
 
   const openCurrentSlide = () => {
@@ -978,20 +1034,45 @@ function renderHome(root) {
   root.querySelector('#hero-footer-cta')?.addEventListener('click', openCurrentSlide);
 
   if (banners.length > 1) {
-    root.querySelector('#hero-prev')?.addEventListener('click', (e) => { e.stopPropagation(); setSlide(state.slideIndex - 1); });
-    root.querySelector('#hero-next')?.addEventListener('click', (e) => { e.stopPropagation(); setSlide(state.slideIndex + 1); });
-    root.querySelectorAll('[data-dot]').forEach((d) => d.addEventListener('click', (e) => { e.stopPropagation(); setSlide(Number(d.dataset.dot)); }));
-    const startAuto = () => { stopSlideTimer(); slideTimer = setInterval(() => setSlide(state.slideIndex + 1), 6500); };
+    const startAuto = () => {
+      if (heroManualPaused) return;
+      stopSlideTimer();
+      stage.classList.remove('is-paused');
+      restartProgress();
+      slideTimer = setInterval(() => setSlide(state.slideIndex + 1), SLIDE_MS);
+    };
+    const pauseAuto = () => {
+      stopSlideTimer();
+      stage.classList.add('is-paused');
+    };
+    const goManual = (next) => {
+      setSlide(next);
+      if (!heroManualPaused) startAuto();
+    };
+
+    root.querySelector('#hero-prev')?.addEventListener('click', (e) => { e.stopPropagation(); goManual(state.slideIndex - 1); });
+    root.querySelector('#hero-next')?.addEventListener('click', (e) => { e.stopPropagation(); goManual(state.slideIndex + 1); });
+    root.querySelector('#hero-float-prev')?.addEventListener('click', (e) => { e.stopPropagation(); goManual(state.slideIndex - 1); });
+    root.querySelector('#hero-float-next')?.addEventListener('click', (e) => { e.stopPropagation(); goManual(state.slideIndex + 1); });
+    root.querySelectorAll('[data-dot]').forEach((d) => d.addEventListener('click', (e) => { e.stopPropagation(); goManual(Number(d.dataset.dot)); }));
+    heroToggleBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      heroManualPaused = !heroManualPaused;
+      heroToggleBtn.innerHTML = ic(heroManualPaused ? 'play' : 'pause', 'ic-sm');
+      if (heroManualPaused) pauseAuto();
+      else startAuto();
+    });
+
     startAuto();
-    stage.addEventListener('mouseenter', stopSlideTimer);
-    stage.addEventListener('mouseleave', startAuto);
+    stage.addEventListener('mouseenter', pauseAuto);
+    stage.addEventListener('mouseleave', () => { if (!heroManualPaused) startAuto(); });
 
     let touchX = 0;
-    stage.addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; stopSlideTimer(); }, { passive: true });
+    stage.addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; pauseAuto(); }, { passive: true });
     stage.addEventListener('touchend', (e) => {
       const dx = e.changedTouches[0].clientX - touchX;
       if (Math.abs(dx) > 42) setSlide(state.slideIndex + (dx < 0 ? 1 : -1));
-      startAuto();
+      if (!heroManualPaused) startAuto();
     }, { passive: true });
   }
 
@@ -1001,9 +1082,47 @@ function renderHome(root) {
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
   });
 
-  root.querySelector('#ann-prev')?.addEventListener('click', () => { state.annIndex = (state.annIndex - 1 + announcements.length) % announcements.length; render(); });
-  root.querySelector('#ann-next')?.addEventListener('click', () => { state.annIndex = (state.annIndex + 1) % announcements.length; render(); });
-  root.querySelector('#ann-open')?.addEventListener('click', () => { if (activeAnn) openAnnouncementModal(activeAnn); });
+  // Scrolling Announcement Ticker Interactions
+  const annBar = root.querySelector('#announce-bar');
+  const annToggleBtn = root.querySelector('#ann-toggle');
+  annToggleBtn?.addEventListener('click', () => {
+    const paused = annBar.classList.toggle('is-paused');
+    annToggleBtn.innerHTML = ic(paused ? 'play' : 'pause', 'ic-sm');
+  });
+  root.querySelectorAll('[data-ann-id]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const found = announcements.find((a) => String(a.id) === String(btn.dataset.annId));
+      if (found) openAnnouncementModal(found);
+    });
+  });
+  root.querySelector('#ann-all')?.addEventListener('click', () => {
+    openModal(`ประกาศทั้งหมด (${announcements.length})`, `
+      <div class="stack-sm">
+        ${announcements.map((a) => `
+          <div class="st-row clickable" data-open-ann-item="${esc(a.id)}" role="button" tabindex="0">
+            <div class="flex1">
+              <div class="row-wrap" style="gap:6px;margin-bottom:4px;">
+                <span class="badge pri">${esc(a.tag || 'ประกาศ')}</span>
+                <span class="muted sm">${fmtDate(a.created_at)}</span>
+              </div>
+              <div style="font-weight:700;color:var(--ink);">${esc(a.title)}</div>
+              ${a.body ? `<div class="muted sm" style="margin-top:3px;">${esc(a.body)}</div>` : ''}
+            </div>
+            <span class="btn xs soft">อ่าน ${ic('arrow', 'ic-sm')}</span>
+          </div>
+        `).join('')}
+      </div>
+    `, {
+      onMount: (m) => {
+        m.querySelectorAll('[data-open-ann-item]').forEach((row) => {
+          row.addEventListener('click', () => {
+            const found = announcements.find((x) => String(x.id) === String(row.dataset.openAnnItem));
+            if (found) openAnnouncementModal(found);
+          });
+        });
+      },
+    });
+  });
 
   bindCourseLessonClicks(root);
 }
