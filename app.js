@@ -457,12 +457,24 @@ function navigateLink(url, openNewTab = false) {
 function positionNavSlider() {
   const nav = document.getElementById('desk-nav');
   const slider = document.getElementById('nav-slider');
-  if (!nav || !slider) return;
-  const active = nav.querySelector('.desk-tab.active');
-  if (!active) return;
-  nav.classList.add('has-slider');
-  slider.style.width = `${active.offsetWidth}px`;
-  slider.style.transform = `translateX(${active.offsetLeft}px)`;
+  if (nav && slider) {
+    const active = nav.querySelector('.desk-tab.active');
+    if (active && active.offsetWidth > 0) {
+      nav.classList.add('has-slider');
+      slider.style.width = `${active.offsetWidth}px`;
+      slider.style.transform = `translateX(${active.offsetLeft}px)`;
+    }
+  }
+  const tabbar = document.getElementById('mobile-tabbar');
+  const tSlider = document.getElementById('tab-slider');
+  if (tabbar && tSlider) {
+    const tActive = tabbar.querySelector('.tab-item.active');
+    if (tActive && tActive.offsetWidth > 0) {
+      tabbar.classList.add('has-slider');
+      tSlider.style.width = `${tActive.offsetWidth}px`;
+      tSlider.style.transform = `translateX(${tActive.offsetLeft}px)`;
+    }
+  }
 }
 
 /* ───────────────────────── Main Render Shell ───────────────────────── */
@@ -532,8 +544,8 @@ function render() {
               ${ic('logout')}<span>ออก</span>
             </button>
           ` : `
-            <button type="button" class="btn sm" id="btn-login">ล็อกอิน</button>
-            <button type="button" class="btn sm primary" id="btn-register">สมัคร</button>
+            <button type="button" class="btn sm primary" id="btn-login">เข้าสู่ระบบ</button>
+            <button type="button" class="btn sm hide-mobile" id="btn-register">สมัคร</button>
           `}
         </div>
       </div>
@@ -553,7 +565,8 @@ function render() {
       </div>
     </footer>
 
-    <nav class="tabbar" aria-label="เมนูมือถือ">
+    <nav class="tabbar" id="mobile-tabbar" aria-label="เมนูมือถือ">
+      <span class="tab-slider" id="tab-slider" aria-hidden="true"></span>
       ${navItems.map((n) => `
         <a href="#${n.id}" class="tab-item ${state.route === n.id ? 'active' : ''}">
           ${ic(n.icon)}<span>${n.label}</span>
@@ -789,6 +802,14 @@ function renderHome(root) {
     startAuto();
     stage.addEventListener('mouseenter', stopSlideTimer);
     stage.addEventListener('mouseleave', startAuto);
+
+    let touchX = 0;
+    stage.addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; stopSlideTimer(); }, { passive: true });
+    stage.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - touchX;
+      if (Math.abs(dx) > 42) setSlide(state.slideIndex + (dx < 0 ? 1 : -1));
+      startAuto();
+    }, { passive: true });
   }
 
   root.querySelectorAll('.hero-slide').forEach((el) => {
