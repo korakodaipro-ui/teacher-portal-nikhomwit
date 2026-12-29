@@ -467,7 +467,7 @@ textarea.input { min-height: 102px; resize: vertical; line-height: 1.6; }
   opacity: 0; pointer-events: none;
   transition: opacity .22s var(--ease), transform .22s var(--spring), background .18s;
 }
-.hero-stage:hover .hero-float-arrow { opacity: 1; pointer-events: auto; }
+.hero-viewport:hover .hero-float-arrow { opacity: 1; pointer-events: auto; }
 .hero-float-arrow:hover { background: #fff; transform: translateY(-50%) scale(1.08); }
 .hero-float-arrow.prev { left: 16px; }
 .hero-float-arrow.next { right: 16px; }

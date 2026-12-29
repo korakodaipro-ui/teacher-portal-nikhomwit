@@ -232,7 +232,7 @@ async function createDefaultData() {
         cta_label: 'เข้าเรียนวิชานี้',
         link_url: '#lessons?course=cs_civic',
         open_new_tab: false,
-        image_url: 'assets/banners/hero-civic.gif',
+        image_url: 'assets/banners/hero-civic.gif?v=2',
         image_only: true,
         theme: 'sky',
         sort_order: 1,
@@ -246,7 +246,7 @@ async function createDefaultData() {
         cta_label: 'เข้าเรียนวิชานี้',
         link_url: '#lessons?course=cs_social',
         open_new_tab: false,
-        image_url: 'assets/banners/hero-social.gif',
+        image_url: 'assets/banners/hero-social.gif?v=2',
         image_only: true,
         theme: 'mint',
         sort_order: 2,
@@ -260,7 +260,7 @@ async function createDefaultData() {
         cta_label: 'เข้าเรียนวิชานี้',
         link_url: '#lessons?course=cs_history',
         open_new_tab: false,
-        image_url: 'assets/banners/hero-history.gif',
+        image_url: 'assets/banners/hero-history.gif?v=2',
         image_only: true,
         theme: 'amber',
         sort_order: 3,
@@ -3153,7 +3153,16 @@ async function init() {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
     if (saved && saved.settings && Array.isArray(saved.banners)) {
       if (!Array.isArray(saved.schedules)) saved.schedules = [];
+      let bumped = false;
+      saved.banners = saved.banners.map((b) => {
+        if (typeof b.image_url === 'string' && /^assets\/banners\/hero-(civic|social|history)\.gif$/.test(b.image_url)) {
+          bumped = true;
+          return { ...b, image_url: `${b.image_url}?v=2` };
+        }
+        return b;
+      });
       state.data = saved;
+      if (bumped) saveLocal();
     } else {
       const defaults = await createDefaultData();
       const prev = JSON.parse(localStorage.getItem(PREV_STORAGE_KEY) || 'null');
