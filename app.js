@@ -7,7 +7,7 @@ import { qrcode } from './lib/qrcode.mjs';
    Teacher Quick-Add Shortcuts, and 2-Way Google Apps Script Sync
    ═══════════════════════════════════════════════════════════════════════ */
 
-const STORAGE_KEY = 'tp_portal_state_v6';
+const STORAGE_KEY = 'tp_portal_state_v7';
 const GAS_URL_KEY = 'tp_gas_url_v1';
 const SESSION_KEY = 'tp_session_v1';
 
@@ -222,7 +222,7 @@ async function createDefaultData() {
         description: '',
         link_url: '',
         open_new_tab: false,
-        image_url: 'assets/banners/course-civic.jpg?v=3',
+        image_url: 'assets/banners/course-civic.jpg?v=4',
         theme: 'sky',
         sort_order: 1,
         is_active: true,
@@ -236,7 +236,7 @@ async function createDefaultData() {
         description: '',
         link_url: '',
         open_new_tab: false,
-        image_url: 'assets/banners/course-social.jpg?v=3',
+        image_url: 'assets/banners/course-social.jpg?v=4',
         theme: 'mint',
         sort_order: 2,
         is_active: true,
@@ -250,7 +250,7 @@ async function createDefaultData() {
         description: '',
         link_url: '',
         open_new_tab: false,
-        image_url: 'assets/banners/course-history.jpg?v=3',
+        image_url: 'assets/banners/course-history.jpg?v=4',
         theme: 'amber',
         sort_order: 3,
         is_active: true,
@@ -265,7 +265,7 @@ async function createDefaultData() {
         content: '',
         resource_url: '',
         resource_label: '',
-        image_url: 'assets/banners/lesson-democracy.jpg?v=3',
+        image_url: 'assets/banners/lesson-democracy.jpg?v=4',
         slide_url: '',
         is_pinned: false,
         duration: '',
@@ -280,7 +280,7 @@ async function createDefaultData() {
         content: '',
         resource_url: '',
         resource_label: '',
-        image_url: 'assets/banners/lesson-harmony.jpg?v=3',
+        image_url: 'assets/banners/lesson-harmony.jpg?v=4',
         slide_url: '',
         is_pinned: false,
         duration: '',
@@ -295,7 +295,7 @@ async function createDefaultData() {
         content: '',
         resource_url: '',
         resource_label: '',
-        image_url: 'assets/banners/lesson-discipline.jpg?v=3',
+        image_url: 'assets/banners/lesson-discipline.jpg?v=4',
         slide_url: '',
         is_pinned: false,
         duration: '',
@@ -310,7 +310,7 @@ async function createDefaultData() {
         content: '',
         resource_url: '',
         resource_label: '',
-        image_url: 'assets/banners/lesson-economics.jpg?v=3',
+        image_url: 'assets/banners/lesson-economics.jpg?v=4',
         slide_url: '',
         is_pinned: false,
         duration: '',
@@ -325,7 +325,7 @@ async function createDefaultData() {
         content: '',
         resource_url: '',
         resource_label: '',
-        image_url: 'assets/banners/lesson-geography.jpg?v=3',
+        image_url: 'assets/banners/lesson-geography.jpg?v=4',
         slide_url: '',
         is_pinned: false,
         duration: '',
@@ -340,7 +340,7 @@ async function createDefaultData() {
         content: '',
         resource_url: '',
         resource_label: '',
-        image_url: 'assets/banners/lesson-history-events.jpg?v=3',
+        image_url: 'assets/banners/lesson-history-events.jpg?v=4',
         slide_url: '',
         is_pinned: false,
         duration: '',
@@ -355,7 +355,7 @@ async function createDefaultData() {
         content: '',
         resource_url: '',
         resource_label: '',
-        image_url: 'assets/banners/lesson-history-21c.jpg?v=3',
+        image_url: 'assets/banners/lesson-history-21c.jpg?v=4',
         slide_url: '',
         is_pinned: false,
         duration: '',
