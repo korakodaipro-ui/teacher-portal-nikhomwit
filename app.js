@@ -34,6 +34,86 @@ const PALETTES = [
 const THAI_MONTHS_SHORT = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const SCHEDULE_CATS = ['ส่งงาน', 'สอบเก็บคะแนน', 'สอบกลางภาค', 'สอบปลายภาค', 'กิจกรรม'];
 
+const KINETIC_HERO_PRESETS = {
+  civic: {
+    theme: 'civic',
+    bg: 'assets/banners/bg-civic.jpg?v=1',
+    portrait: 'assets/banners/cutout-civic.png?v=1',
+    ghost: 'CIVIC',
+    eyebrow: '01 · ห้องเรียนสังคมศึกษา',
+    loc: 'สัปปายะสภาสถาน · รัฐสภาไทย',
+    tricolor: true,
+    subtitle: 'เรียนรู้สิทธิ เสรีภาพ ประชาธิปไตย ความปรองดองสมานฉันท์ และวินัยในตนเอง',
+    roleLabel: 'ครูผู้สอน · วิชาหน้าที่พลเมือง',
+    courseId: 'cs_civic',
+    topics: [
+      { id: 'ls_democracy', label: 'ประชาธิปไตย', img: 'assets/banners/lesson-democracy.jpg?v=4' },
+      { id: 'ls_harmony', label: 'ความสมานฉันท์', img: 'assets/banners/lesson-harmony.jpg?v=4' },
+      { id: 'ls_discipline', label: 'วินัยในตนเอง', img: 'assets/banners/lesson-discipline.jpg?v=4' },
+    ],
+  },
+  social: {
+    theme: 'social',
+    bg: 'assets/banners/bg-social.jpg?v=1',
+    portrait: 'assets/banners/cutout-social.png?v=1',
+    ghost: 'SOCIAL',
+    eyebrow: '02 · ห้องเรียนสังคมศึกษา',
+    loc: "09°00'N · อุทยานแห่งชาติเขาสก",
+    tricolor: false,
+    subtitle: 'เข้าใจระบบเศรษฐกิจ การจัดการทรัพยากร ภูมิศาสตร์ และสิ่งแวดล้อมของไทยและโลก',
+    roleLabel: 'ครูผู้สอน · วิชาสังคมศึกษา',
+    courseId: 'cs_social',
+    topics: [
+      { id: 'ls_economics', label: 'เศรษฐศาสตร์', img: 'assets/banners/lesson-economics.jpg?v=4' },
+      { id: 'ls_geography', label: 'ภูมิศาสตร์', img: 'assets/banners/lesson-geography.jpg?v=4' },
+    ],
+  },
+  history: {
+    theme: 'history',
+    bg: 'assets/banners/bg-history.jpg?v=1',
+    portrait: 'assets/banners/cutout-history.png?v=1',
+    ghost: 'HISTORY',
+    eyebrow: '03 · ห้องเรียนสังคมศึกษา',
+    loc: 'อุทยานประวัติศาสตร์สุโขทัย · UNESCO',
+    tricolor: false,
+    subtitle: 'ย้อนรอยจุดเปลี่ยนอารยธรรมสำคัญของโลก และเชื่อมโยงสู่คริสต์ศตวรรษที่ 21',
+    roleLabel: 'ครูผู้สอน · วิชาประวัติศาสตร์',
+    courseId: 'cs_history',
+    topics: [
+      { id: 'ls_hist_world', label: 'เหตุการณ์สำคัญของโลก', img: 'assets/banners/lesson-history-events.jpg?v=4' },
+      { id: 'ls_hist_21c', label: 'คริสต์ศตวรรษที่ 21', img: 'assets/banners/lesson-history-21c.jpg?v=4' },
+    ],
+  },
+};
+
+function buildKineticHaloSvg(theme) {
+  const accent = theme === 'social' ? '#69d1b2' : theme === 'history' ? '#f2cc80' : '#f0cb78';
+  const sub = theme === 'social' ? '#eed084' : theme === 'history' ? '#e38c76' : '#6ec3e8';
+  const ticks = Array.from({ length: 24 }, (_, i) => {
+    const a = (i * 15 * Math.PI) / 180;
+    const r1 = i % 3 === 0 ? 156 : 164;
+    const r2 = 172;
+    const x1 = (200 + Math.cos(a) * r1).toFixed(1);
+    const y1 = (200 + Math.sin(a) * r1).toFixed(1);
+    const x2 = (200 + Math.cos(a) * r2).toFixed(1);
+    const y2 = (200 + Math.sin(a) * r2).toFixed(1);
+    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${i % 6 === 0 ? accent : '#ffffff'}" stroke-opacity="${i % 3 === 0 ? '.55' : '.22'}" stroke-width="${i % 6 === 0 ? '2' : '1.1'}"/>`;
+  }).join('');
+  return `
+    <svg viewBox="0 0 400 400" fill="none" aria-hidden="true">
+      <circle cx="200" cy="200" r="184" stroke="${accent}" stroke-opacity=".28" stroke-width="1.2" stroke-dasharray="6 10"/>
+      <circle cx="200" cy="200" r="168" stroke="#ffffff" stroke-opacity=".18" stroke-width="1"/>
+      <circle cx="200" cy="200" r="142" stroke="${sub}" stroke-opacity=".34" stroke-width="1.4" stroke-dasharray="48 22 10 22"/>
+      <circle cx="200" cy="200" r="118" stroke="#ffffff" stroke-opacity=".12" stroke-width="1"/>
+      ${ticks}
+      <circle cx="200" cy="16" r="4.5" fill="${accent}" fill-opacity=".9"/>
+      <circle cx="384" cy="200" r="3.5" fill="${sub}" fill-opacity=".85"/>
+      <circle cx="200" cy="384" r="4" fill="#ffffff" fill-opacity=".65"/>
+      <circle cx="16" cy="200" r="3.5" fill="${accent}" fill-opacity=".75"/>
+    </svg>
+  `;
+}
+
 /* ───────────────────────── Utilities ───────────────────────── */
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 const uid = (prefix = 'id') => `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
@@ -227,13 +307,14 @@ async function createDefaultData() {
       {
         id: 'bn_civic',
         title: 'วิชาหน้าที่พลเมือง',
-        subtitle: '',
+        subtitle: 'เรียนรู้สิทธิ เสรีภาพ ประชาธิปไตย ความปรองดองสมานฉันท์ และวินัยในตนเอง',
         badge: 'วิชาหน้าที่พลเมือง',
         cta_label: 'เข้าเรียนวิชานี้',
         link_url: '#lessons?course=cs_civic',
         open_new_tab: false,
-        image_url: 'assets/banners/hero-civic.webp?v=1',
-        image_only: true,
+        image_url: '',
+        image_only: false,
+        hero_style: 'civic',
         theme: 'sky',
         sort_order: 1,
         is_active: true,
@@ -241,13 +322,14 @@ async function createDefaultData() {
       {
         id: 'bn_social',
         title: 'วิชาสังคมศึกษา',
-        subtitle: '',
+        subtitle: 'เข้าใจระบบเศรษฐกิจ การจัดการทรัพยากร ภูมิศาสตร์ และสิ่งแวดล้อมของไทยและโลก',
         badge: 'วิชาสังคมศึกษา',
         cta_label: 'เข้าเรียนวิชานี้',
         link_url: '#lessons?course=cs_social',
         open_new_tab: false,
-        image_url: 'assets/banners/hero-social.webp?v=1',
-        image_only: true,
+        image_url: '',
+        image_only: false,
+        hero_style: 'social',
         theme: 'mint',
         sort_order: 2,
         is_active: true,
@@ -255,13 +337,14 @@ async function createDefaultData() {
       {
         id: 'bn_history',
         title: 'วิชาประวัติศาสตร์',
-        subtitle: '',
+        subtitle: 'ย้อนรอยจุดเปลี่ยนอารยธรรมสำคัญของโลก และเชื่อมโยงสู่คริสต์ศตวรรษที่ 21',
         badge: 'วิชาประวัติศาสตร์',
         cta_label: 'เข้าเรียนวิชานี้',
         link_url: '#lessons?course=cs_history',
         open_new_tab: false,
-        image_url: 'assets/banners/hero-history.webp?v=1',
-        image_only: true,
+        image_url: '',
+        image_only: false,
+        hero_style: 'history',
         theme: 'amber',
         sort_order: 3,
         is_active: true,
@@ -588,6 +671,28 @@ async function gasPost(action, data) {
   }
 }
 
+function upgradeLegacyHeroBanners(list) {
+  let changed = false;
+  const next = (list || []).map((b) => {
+    if (typeof b.image_url === 'string') {
+      const m = b.image_url.match(/^assets\/banners\/hero-(civic|social|history)\.(gif|webp|png|jpg)(\?.*)?$/);
+      if (m) {
+        changed = true;
+        const kp = KINETIC_HERO_PRESETS[m[1]];
+        return {
+          ...b,
+          hero_style: m[1],
+          image_url: '',
+          image_only: false,
+          subtitle: b.subtitle || kp?.subtitle || '',
+        };
+      }
+    }
+    return b;
+  });
+  return { banners: next, changed };
+}
+
 async function syncFromGas(silent = true) {
   if (!state.gasUrl) {
     setSyncUi('local', 'โหมดเครื่องนี้');
@@ -611,7 +716,7 @@ async function syncFromGas(silent = true) {
     if (json.settings && Object.keys(json.settings).length) {
       state.data.settings = { ...state.data.settings, ...json.settings };
     }
-    if (Array.isArray(json.banners)) state.data.banners = json.banners;
+    if (Array.isArray(json.banners)) state.data.banners = upgradeLegacyHeroBanners(json.banners).banners;
     if (Array.isArray(json.courses)) state.data.courses = json.courses;
     if (Array.isArray(json.lessons)) state.data.lessons = json.lessons;
     if (Array.isArray(json.schedules)) state.data.schedules = json.schedules;
@@ -958,13 +1063,87 @@ function renderHome(root) {
       ` : ''}
 
       <!-- 1. AUTO-SLIDING HERO CLICKABLE BANNER CAROUSEL -->
-      <section class="hero-stage" id="hero-stage" style="--slide-ms:4500ms;" aria-label="แบนเนอร์ประชาสัมพันธ์">
+      <section class="hero-stage" id="hero-stage" style="--slide-ms:6000ms;" aria-label="แบนเนอร์ประชาสัมพันธ์">
         ${banners.length ? (() => {
           const curBanner = banners[state.slideIndex] || banners[0];
+          const resolveKineticPreset = (b) => {
+            if (b.image_url) return null;
+            const key = b.hero_style || (b.id === 'bn_civic' ? 'civic' : b.id === 'bn_social' ? 'social' : b.id === 'bn_history' ? 'history' : '');
+            return key ? KINETIC_HERO_PRESETS[key] || null : null;
+          };
           return `
             <div class="hero-viewport">
               <div class="hero-track" id="hero-track" style="transform:translate3d(-${state.slideIndex * 100}%,0,0);">
                 ${banners.map((b, idx) => {
+                  const kp = resolveKineticPreset(b);
+                  if (kp) {
+                    const topicCount = state.data.lessons.filter((l) => l.course_id === kp.courseId && l.is_published !== false).length;
+                    return `
+                      <div class="hero-slide khero ${idx === state.slideIndex ? 'active' : ''}"
+                           data-ktheme="${esc(kp.theme)}"
+                           data-slide-idx="${idx}"
+                           data-link="${esc(b.link_url || '#courses')}"
+                           data-new-tab="${b.open_new_tab ? '1' : '0'}"
+                           role="link" tabindex="${idx === state.slideIndex ? '0' : '-1'}">
+                        <div class="khero-bg-wrap" aria-hidden="true">
+                          <img class="khero-bg" src="${esc(kp.bg)}" alt="" loading="${idx === 0 ? 'eager' : 'lazy'}" />
+                        </div>
+                        <div class="khero-scrim" aria-hidden="true"></div>
+                        <div class="khero-grid-fx" aria-hidden="true"></div>
+                        <div class="khero-beam" aria-hidden="true"></div>
+
+                        <div class="khero-ghost-wrap" aria-hidden="true">
+                          <span class="khero-ghost-word">${esc(kp.ghost)}</span>
+                        </div>
+
+                        <div class="khero-halo" aria-hidden="true">
+                          <div class="khero-halo-glow"></div>
+                          ${buildKineticHaloSvg(kp.theme)}
+                        </div>
+
+                        <div class="khero-portrait-wrap" aria-hidden="true">
+                          <img class="khero-portrait" src="${esc(kp.portrait)}" alt="${esc(s.teacher_name || 'คุณครูผู้สอน')}" loading="${idx === 0 ? 'eager' : 'lazy'}" />
+                        </div>
+
+                        <div class="khero-float-id" aria-hidden="true">
+                          <span class="khero-float-dot"></span>
+                          <div>
+                            <b>${esc(s.teacher_name || 'คุณครูกลุ่มสาระฯ สังคมศึกษา')}</b>
+                            <small>${esc(kp.roleLabel)}</small>
+                          </div>
+                        </div>
+
+                        <div class="khero-copy">
+                          <div class="khero-eyebrow khero-stagger d1">
+                            ${kp.tricolor ? `<span class="khero-tricolor" aria-hidden="true"><i style="background:#d94444"></i><i style="background:#ffffff"></i><i style="background:#26539c"></i></span>` : `<span class="live-dot"></span>`}
+                            <span>${esc(kp.eyebrow)}</span>
+                            <span class="khero-loc">${esc(kp.loc)}</span>
+                          </div>
+
+                          <h1 class="khero-title khero-stagger d2">${esc(b.title)}</h1>
+
+                          <p class="khero-sub khero-stagger d2">${esc(b.subtitle || kp.subtitle)}</p>
+
+                          <div class="khero-topics khero-stagger d3">
+                            ${kp.topics.map((t) => `
+                              <button type="button" class="khero-topic-chip" data-hero-lesson="${esc(t.id)}" title="เปิดหัวข้อ ${esc(t.label)}">
+                                <img src="${esc(t.img)}" alt="" loading="lazy" />
+                                <span>${esc(t.label)}</span>
+                              </button>
+                            `).join('')}
+                          </div>
+
+                          <div class="khero-actions khero-stagger d4">
+                            <span class="khero-cta">
+                              <span>${esc(b.cta_label || 'เข้าเรียนวิชานี้')}</span>
+                              <span class="khero-cta-ic">${ic(b.open_new_tab ? 'ext' : 'arrow', 'ic-sm')}</span>
+                            </span>
+                            ${topicCount ? `<span class="khero-meta-hint">${topicCount} หัวข้อการเรียนรู้ · คลิกดูสไลด์ได้เลย</span>` : ''}
+                          </div>
+                        </div>
+                      </div>
+                    `;
+                  }
                   const isImgOnly = Boolean(b.image_url && b.image_only);
                   return `
                     <div class="hero-slide ${idx === state.slideIndex ? 'active' : ''} ${b.image_url ? 'has-image' : `bg-${esc(b.theme || 'mist')}`} ${isImgOnly ? 'image-only' : ''}"
@@ -1223,7 +1402,7 @@ function renderHome(root) {
   });
 
   // Always-Playing Horizontal Auto-Sliding Hero Carousel
-  const SLIDE_MS = 4500;
+  const SLIDE_MS = 6000;
   const stage = root.querySelector('#hero-stage');
   const track = root.querySelector('#hero-track');
 
@@ -1297,6 +1476,40 @@ function renderHome(root) {
     el.addEventListener('click', go);
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
   });
+
+  // Interactive floating glass sub-topic chips inside kinetic hero slides
+  root.querySelectorAll('.khero-topic-chip[data-hero-lesson]').forEach((chip) => {
+    chip.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const targetId = chip.dataset.heroLesson;
+      const found = (state.data.lessons || []).find((x) => String(x.id) === String(targetId));
+      if (found) openLessonModal(found);
+      else navigateLink('#lessons', false);
+    });
+  });
+
+  // Smooth desktop 3D mouse-move parallax across background, ghost text, halo & teacher cutout
+  if (stage && window.matchMedia('(pointer: fine)').matches) {
+    const kSlides = Array.from(stage.querySelectorAll('.hero-slide.khero'));
+    if (kSlides.length) {
+      stage.addEventListener('mousemove', (e) => {
+        const rect = stage.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const mx = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width - 0.5) * 2));
+        const my = Math.max(-1, Math.min(1, ((e.clientY - rect.top) / rect.height - 0.5) * 2));
+        kSlides.forEach((sl) => {
+          sl.style.setProperty('--mx', mx.toFixed(3));
+          sl.style.setProperty('--my', my.toFixed(3));
+        });
+      }, { passive: true });
+      stage.addEventListener('mouseleave', () => {
+        kSlides.forEach((sl) => {
+          sl.style.setProperty('--mx', '0');
+          sl.style.setProperty('--my', '0');
+        });
+      }, { passive: true });
+    }
+  }
 
   // Continuous Scrolling Announcement Ticker Interactions
   root.querySelectorAll('[data-ann-id]').forEach((btn) => {
@@ -2151,16 +2364,20 @@ function renderAdminBanners(el) {
         </div>
         <button type="button" class="btn primary" id="btn-add-banner">${ic('plus', 'ic-sm')} เพิ่มรูปแบนเนอร์</button>
       </div>
-      ${list.length ? list.map((b, i) => `
+      ${list.length ? list.map((b, i) => {
+        const kKey = !b.image_url ? (b.hero_style || (b.id === 'bn_civic' ? 'civic' : b.id === 'bn_social' ? 'social' : b.id === 'bn_history' ? 'history' : '')) : '';
+        const kPreset = kKey ? KINETIC_HERO_PRESETS[kKey] : null;
+        const thumbUrl = b.image_url || kPreset?.bg || '';
+        return `
         <div class="st-row">
-          <div class="admin-thumb ${b.image_url ? '' : `bg-${esc(b.theme || 'mist')}`}" style="${b.image_url ? `background-image:url('${esc(b.image_url)}')` : ''}">
-            ${b.image_url ? '' : `สไลด์ ${i + 1}`}
+          <div class="admin-thumb ${thumbUrl ? '' : `bg-${esc(b.theme || 'mist')}`}" style="${thumbUrl ? `background-image:url('${esc(thumbUrl)}')` : ''}">
+            ${thumbUrl ? '' : `สไลด์ ${i + 1}`}
           </div>
           <div class="flex1">
             <div class="row-wrap" style="gap:6px;margin-bottom:4px;">
               <b>${esc(b.title)}</b>
               ${b.is_active !== false ? `<span class="badge ok">แสดงผล</span>` : `<span class="badge">ซ่อนอยู่</span>`}
-              ${b.image_only ? `<span class="badge pri">รูปเต็มใบ</span>` : ''}
+              ${kPreset ? `<span class="badge pri">3D Kinetic Hero</span>` : b.image_only ? `<span class="badge pri">รูปเต็มใบ</span>` : ''}
             </div>
             <div class="muted sm">ลิงก์: <code>${esc(b.link_url || '#courses')}</code> ${b.open_new_tab ? '· แท็บใหม่' : ''} · ลำดับ ${i + 1}</div>
           </div>
@@ -2171,7 +2388,8 @@ function renderAdminBanners(el) {
             <button type="button" class="btn sm danger" data-del-bn="${esc(b.id)}">${ic('trash', 'ic-sm')}</button>
           </div>
         </div>
-      `).join('') : `<div class="empty-box">ยังไม่มีแบนเนอร์ กด "เพิ่มรูปแบนเนอร์" เพื่อสร้างสไลด์แรก</div>`}
+      `;
+      }).join('') : `<div class="empty-box">ยังไม่มีแบนเนอร์ กด "เพิ่มรูปแบนเนอร์" เพื่อสร้างสไลด์แรก</div>`}
     </div>
   `;
 
@@ -2299,6 +2517,7 @@ function openBannerModal(item) {
           sort_order: item?.sort_order ?? state.data.banners.length + 1,
           image_url: sanitizeUrl(fd.get('image_url'), ''),
           image_only: fd.get('image_only') === 'on',
+          hero_style: item?.hero_style || '',
           theme: String(fd.get('theme') || 'mist'),
           open_new_tab: fd.get('open_new_tab') === 'on',
           is_active: fd.get('is_active') === 'on',
@@ -3160,19 +3379,10 @@ async function init() {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
     if (saved && saved.settings && Array.isArray(saved.banners)) {
       if (!Array.isArray(saved.schedules)) saved.schedules = [];
-      let bumped = false;
-      saved.banners = saved.banners.map((b) => {
-        if (typeof b.image_url === 'string') {
-          const m = b.image_url.match(/^assets\/banners\/hero-(civic|social|history)\.gif(\?.*)?$/);
-          if (m) {
-            bumped = true;
-            return { ...b, image_url: `assets/banners/hero-${m[1]}.webp?v=1` };
-          }
-        }
-        return b;
-      });
+      const migrated = upgradeLegacyHeroBanners(saved.banners);
+      saved.banners = migrated.banners;
       state.data = saved;
-      if (bumped) saveLocal();
+      if (migrated.changed) saveLocal();
     } else {
       const defaults = await createDefaultData();
       const prev = JSON.parse(localStorage.getItem(PREV_STORAGE_KEY) || 'null');
