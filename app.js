@@ -232,7 +232,7 @@ async function createDefaultData() {
         cta_label: 'เข้าเรียนวิชานี้',
         link_url: '#lessons?course=cs_civic',
         open_new_tab: false,
-        image_url: 'assets/banners/hero-civic.gif?v=2',
+        image_url: 'assets/banners/hero-civic.webp?v=1',
         image_only: true,
         theme: 'sky',
         sort_order: 1,
@@ -246,7 +246,7 @@ async function createDefaultData() {
         cta_label: 'เข้าเรียนวิชานี้',
         link_url: '#lessons?course=cs_social',
         open_new_tab: false,
-        image_url: 'assets/banners/hero-social.gif?v=2',
+        image_url: 'assets/banners/hero-social.webp?v=1',
         image_only: true,
         theme: 'mint',
         sort_order: 2,
@@ -260,7 +260,7 @@ async function createDefaultData() {
         cta_label: 'เข้าเรียนวิชานี้',
         link_url: '#lessons?course=cs_history',
         open_new_tab: false,
-        image_url: 'assets/banners/hero-history.gif?v=2',
+        image_url: 'assets/banners/hero-history.webp?v=1',
         image_only: true,
         theme: 'amber',
         sort_order: 3,
@@ -1814,16 +1814,23 @@ function renderContact(root) {
       <div class="contact-grid">
         <div class="stack-sm">
           <div class="card card-pad stack-sm">
-            <div class="row">
-              <span class="brand-mark" style="width:52px;height:52px;border-radius:16px;">
-                ${s.logo_url ? `<img src="${esc(s.logo_url)}" alt="teacher" />` : ic('grad', 'ic-lg')}
-              </span>
+            <div class="row" style="gap:14px;">
+              <img src="${esc(s.logo_url || 'assets/banners/teacher-avatar.jpg')}" alt="${esc(s.teacher_name)}"
+                   style="width:66px;height:66px;border-radius:18px;object-fit:cover;object-position:50% 14%;border:2px solid rgba(68,131,163,.24);box-shadow:var(--sh-1);flex:none;" />
               <div>
                 <h2 style="font-size:18px;">${esc(s.teacher_name)}</h2>
                 <p class="muted sm">${esc(s.teacher_role)}</p>
               </div>
             </div>
             <p style="color:var(--ink-2);font-size:14px;">${esc(s.teacher_bio)}</p>
+            <div class="row" style="gap:12px;padding:10px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line);">
+              <img src="assets/banners/teacher-culture.jpg" alt="บรรยากาศกิจกรรมห้องเรียนสังคมศึกษา"
+                   style="width:68px;height:68px;border-radius:12px;object-fit:cover;object-position:50% 24%;flex:none;" />
+              <div class="flex1" style="min-width:0;">
+                <span class="badge pri" style="margin-bottom:4px;">กิจกรรมกลุ่มสาระฯ สังคมศึกษา</span>
+                <div class="muted sm" style="line-height:1.45;">บรรยากาศการเรียนการสอนและกิจกรรมวัฒนธรรมที่เป็นกันเอง สนุก และใกล้ชิดกับนักเรียน</div>
+              </div>
+            </div>
           </div>
 
           <div class="stack-sm">
@@ -3155,9 +3162,12 @@ async function init() {
       if (!Array.isArray(saved.schedules)) saved.schedules = [];
       let bumped = false;
       saved.banners = saved.banners.map((b) => {
-        if (typeof b.image_url === 'string' && /^assets\/banners\/hero-(civic|social|history)\.gif$/.test(b.image_url)) {
-          bumped = true;
-          return { ...b, image_url: `${b.image_url}?v=2` };
+        if (typeof b.image_url === 'string') {
+          const m = b.image_url.match(/^assets\/banners\/hero-(civic|social|history)\.gif(\?.*)?$/);
+          if (m) {
+            bumped = true;
+            return { ...b, image_url: `assets/banners/hero-${m[1]}.webp?v=1` };
+          }
         }
         return b;
       });
