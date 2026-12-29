@@ -7,7 +7,7 @@ import { qrcode } from './lib/qrcode.mjs';
    Teacher Quick-Add Shortcuts, and 2-Way Google Apps Script Sync
    ═══════════════════════════════════════════════════════════════════════ */
 
-const STORAGE_KEY = 'tp_portal_state_v5';
+const STORAGE_KEY = 'tp_portal_state_v6';
 const GAS_URL_KEY = 'tp_gas_url_v1';
 const SESSION_KEY = 'tp_session_v1';
 
@@ -101,6 +101,13 @@ async function compressImageFile(file, maxWidth = 1080, maxChars = 42000) {
     reader.onerror = () => reject(new Error('ไม่สามารถอ่านไฟล์รูปภาพได้'));
     reader.readAsDataURL(file);
   });
+  // Keep animated GIFs moving without flattening to static JPEG/WebP
+  if (file.type === 'image/gif' || /\.gif$/i.test(file.name || '')) {
+    if (dataUrl.length > 2600000) {
+      throw new Error('ไฟล์ GIF ใหญ่เกิน 1.8 MB แนะนำให้ย่อขนาดก่อน หรือวางลิงก์ URL ของไฟล์ GIF แทนครับ');
+    }
+    return dataUrl;
+  }
   const img = await new Promise((resolve, reject) => {
     const im = new Image();
     im.onload = () => resolve(im);
@@ -170,7 +177,7 @@ async function createDefaultData() {
         cta_label: 'เข้าเรียนวิชานี้',
         link_url: '#lessons?course=cs_civic',
         open_new_tab: false,
-        image_url: 'assets/banners/hero-civic.jpg',
+        image_url: 'assets/banners/hero-civic.gif',
         image_only: true,
         theme: 'sky',
         sort_order: 1,
@@ -184,7 +191,7 @@ async function createDefaultData() {
         cta_label: 'เข้าเรียนวิชานี้',
         link_url: '#lessons?course=cs_social',
         open_new_tab: false,
-        image_url: 'assets/banners/hero-social.jpg',
+        image_url: 'assets/banners/hero-social.gif',
         image_only: true,
         theme: 'mint',
         sort_order: 2,
@@ -198,7 +205,7 @@ async function createDefaultData() {
         cta_label: 'เข้าเรียนวิชานี้',
         link_url: '#lessons?course=cs_history',
         open_new_tab: false,
-        image_url: 'assets/banners/hero-history.jpg',
+        image_url: 'assets/banners/hero-history.gif',
         image_only: true,
         theme: 'amber',
         sort_order: 3,
@@ -819,12 +826,6 @@ function renderHome(root) {
               ` : ''}
             </div>
 
-            ${banners.length > 1 ? `
-              <div class="hero-progress" aria-hidden="true">
-                <div class="hero-progress-fill" id="hero-progress-fill"></div>
-              </div>
-            ` : ''}
-
             <div class="hero-footer-bar">
               <div class="hero-footer-info" id="hero-footer-go" title="คลิกเพื่อไปยังปลายทางของแบนเนอร์นี้">
                 <span class="badge pri" id="hero-footer-badge">${esc(curBanner.badge || 'แบนเนอร์')}</span>
@@ -836,16 +837,24 @@ function renderHome(root) {
                   ${ic('arrow', 'ic-sm')}
                 </button>
                 ${banners.length > 1 ? `
-                  <div class="hero-dots-inline" id="hero-dots">
-                    ${banners.map((_, i) => `<button type="button" class="hero-dot ${i === state.slideIndex ? 'active' : ''}" data-dot="${i}" aria-label="สไลด์ ${i + 1}"></button>`).join('')}
-                  </div>
                   <span class="hero-slide-count num hide-mobile" id="hero-slide-count">${state.slideIndex + 1}/${banners.length}</span>
-                  <button type="button" class="icon-btn" style="width:30px;height:30px;" id="hero-toggle" title="หยุด/เล่นสไลด์อัตโนมัติ" aria-label="หยุดหรือเล่นสไลด์อัตโนมัติ">${ic('pause', 'ic-sm')}</button>
                   <button type="button" class="icon-btn" style="width:30px;height:30px;" id="hero-prev" aria-label="ก่อนหน้า">${ic('chev-l', 'ic-sm')}</button>
                   <button type="button" class="icon-btn" style="width:30px;height:30px;" id="hero-next" aria-label="ถัดไป">${ic('chev-r', 'ic-sm')}</button>
                 ` : ''}
               </div>
             </div>
+
+            ${banners.length > 1 ? `
+              <div class="hero-switcher" id="hero-switcher" role="tablist" aria-label="เลือกดูแบนเนอร์รายวิชา">
+                ${banners.map((b, i) => `
+                  <button type="button" class="hero-tab ${i === state.slideIndex ? 'active' : ''}" data-dot="${i}" role="tab" aria-selected="${i === state.slideIndex ? 'true' : 'false'}">
+                    <span class="hero-tab-num num">0${i + 1}</span>
+                    <span class="hero-tab-label">${esc((b.badge || b.title || `สไลด์ ${i + 1}`).replace(/^วิชา/, ''))}</span>
+                    <span class="hero-tab-bar" aria-hidden="true"><span class="hero-tab-fill"></span></span>
+                  </button>
+                `).join('')}
+              </div>
+            ` : ''}
           `;
         })() : `<div class="empty-box" style="margin:24px;">ยังไม่มีแบนเนอร์ กรุณาเพิ่มแบนเนอร์ในหน้าหลังบ้าน</div>`}
       </section>
@@ -906,13 +915,13 @@ function renderHome(root) {
         </a>
       </section>
 
-      <!-- 3. SCROLLING MARQUEE ANNOUNCEMENT BAR -->
+      <!-- 3. CONTINUOUS SCROLLING MARQUEE ANNOUNCEMENT BAR -->
       ${(() => {
         const items = announcements.length
           ? (announcements.length === 1 ? [announcements[0], announcements[0]] : announcements)
           : [];
         const totalChars = items.reduce((sum, a) => sum + (a.title || '').length + 12, 0);
-        const durSec = Math.max(18, Math.min(44, Math.round(totalChars * 0.22)));
+        const durSec = Math.max(18, Math.min(40, Math.round(totalChars * 0.21)));
         const renderGroup = (ariaHidden = false) => `
           <div class="announce-ticker-group" ${ariaHidden ? 'aria-hidden="true"' : ''}>
             ${items.map((a) => `
@@ -941,7 +950,6 @@ function renderHome(root) {
                 </div>
               </div>
               <div class="announce-nav">
-                <button type="button" class="icon-btn" id="ann-toggle" title="หยุด/เล่นป้ายประกาศเลื่อน" aria-label="หยุดหรือเล่นป้ายประกาศ">${ic('pause', 'ic-sm')}</button>
                 <button type="button" class="icon-btn" id="ann-all" title="ดูประกาศทั้งหมด" aria-label="ดูประกาศทั้งหมด">${ic('list', 'ic-sm')}</button>
               </div>
             ` : `
@@ -990,20 +998,10 @@ function renderHome(root) {
   root.querySelector('#qb-course')?.addEventListener('click', () => openCourseModal(null));
   root.querySelector('#qb-ann')?.addEventListener('click', () => openAnnFormModal(null));
 
-  // Auto-Sliding Horizontal Hero Carousel
+  // Always-Playing Horizontal Auto-Sliding Hero Carousel
   const SLIDE_MS = 4500;
   const stage = root.querySelector('#hero-stage');
   const track = root.querySelector('#hero-track');
-  const progressFill = root.querySelector('#hero-progress-fill');
-  const heroToggleBtn = root.querySelector('#hero-toggle');
-  let heroManualPaused = false;
-
-  const restartProgress = () => {
-    if (!progressFill) return;
-    progressFill.style.animation = 'none';
-    void progressFill.offsetWidth;
-    progressFill.style.animation = '';
-  };
 
   const setSlide = (next) => {
     if (!banners.length) return;
@@ -1014,7 +1012,19 @@ function renderHome(root) {
       el.classList.toggle('active', i === state.slideIndex);
       el.tabIndex = i === state.slideIndex ? 0 : -1;
     });
-    stage.querySelectorAll('.hero-dot').forEach((el, i) => el.classList.toggle('active', i === state.slideIndex));
+    stage.querySelectorAll('[data-dot]').forEach((el, i) => {
+      const isAct = i === state.slideIndex;
+      el.classList.toggle('active', isAct);
+      el.setAttribute('aria-selected', isAct ? 'true' : 'false');
+      const fill = el.querySelector('.hero-tab-fill');
+      if (fill) {
+        fill.style.animation = 'none';
+        if (isAct) {
+          void fill.offsetWidth;
+          fill.style.animation = '';
+        }
+      }
+    });
     const fb = stage.querySelector('#hero-footer-badge');
     const ft = stage.querySelector('#hero-footer-title');
     const fc = stage.querySelector('#hero-footer-cta-txt');
@@ -1023,7 +1033,6 @@ function renderHome(root) {
     if (ft) ft.textContent = activeB.title || '';
     if (fc) fc.textContent = activeB.cta_label || 'กดไปต่อ';
     if (fcnt) fcnt.textContent = `${state.slideIndex + 1}/${banners.length}`;
-    restartProgress();
   };
 
   const openCurrentSlide = () => {
@@ -1035,19 +1044,12 @@ function renderHome(root) {
 
   if (banners.length > 1) {
     const startAuto = () => {
-      if (heroManualPaused) return;
       stopSlideTimer();
-      stage.classList.remove('is-paused');
-      restartProgress();
       slideTimer = setInterval(() => setSlide(state.slideIndex + 1), SLIDE_MS);
-    };
-    const pauseAuto = () => {
-      stopSlideTimer();
-      stage.classList.add('is-paused');
     };
     const goManual = (next) => {
       setSlide(next);
-      if (!heroManualPaused) startAuto();
+      startAuto();
     };
 
     root.querySelector('#hero-prev')?.addEventListener('click', (e) => { e.stopPropagation(); goManual(state.slideIndex - 1); });
@@ -1055,24 +1057,14 @@ function renderHome(root) {
     root.querySelector('#hero-float-prev')?.addEventListener('click', (e) => { e.stopPropagation(); goManual(state.slideIndex - 1); });
     root.querySelector('#hero-float-next')?.addEventListener('click', (e) => { e.stopPropagation(); goManual(state.slideIndex + 1); });
     root.querySelectorAll('[data-dot]').forEach((d) => d.addEventListener('click', (e) => { e.stopPropagation(); goManual(Number(d.dataset.dot)); }));
-    heroToggleBtn?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      heroManualPaused = !heroManualPaused;
-      heroToggleBtn.innerHTML = ic(heroManualPaused ? 'play' : 'pause', 'ic-sm');
-      if (heroManualPaused) pauseAuto();
-      else startAuto();
-    });
 
     startAuto();
-    stage.addEventListener('mouseenter', pauseAuto);
-    stage.addEventListener('mouseleave', () => { if (!heroManualPaused) startAuto(); });
 
     let touchX = 0;
-    stage.addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; pauseAuto(); }, { passive: true });
+    stage.addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; }, { passive: true });
     stage.addEventListener('touchend', (e) => {
       const dx = e.changedTouches[0].clientX - touchX;
-      if (Math.abs(dx) > 42) setSlide(state.slideIndex + (dx < 0 ? 1 : -1));
-      if (!heroManualPaused) startAuto();
+      if (Math.abs(dx) > 42) goManual(state.slideIndex + (dx < 0 ? 1 : -1));
     }, { passive: true });
   }
 
@@ -1082,13 +1074,7 @@ function renderHome(root) {
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
   });
 
-  // Scrolling Announcement Ticker Interactions
-  const annBar = root.querySelector('#announce-bar');
-  const annToggleBtn = root.querySelector('#ann-toggle');
-  annToggleBtn?.addEventListener('click', () => {
-    const paused = annBar.classList.toggle('is-paused');
-    annToggleBtn.innerHTML = ic(paused ? 'play' : 'pause', 'ic-sm');
-  });
+  // Continuous Scrolling Announcement Ticker Interactions
   root.querySelectorAll('[data-ann-id]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const found = announcements.find((a) => String(a.id) === String(btn.dataset.annId));
@@ -1850,15 +1836,15 @@ function openBannerModal(item) {
   openModal(isEdit ? 'แก้ไขแบนเนอร์' : 'เพิ่มรูปแบนเนอร์ใหม่', `
     <form id="bn-form" class="stack-sm">
       <div class="field">
-        <label class="field-label">รูปภาพแบนเนอร์ (อัปโหลดจากเครื่อง / มือถือ หรือวางลิงก์รูป)</label>
+        <label class="field-label">รูปภาพแบนเนอร์ / ไฟล์ GIF ขยับได้ (อัปโหลดจากเครื่อง หรือวางลิงก์)</label>
         <div class="upload-box">
           <img id="bn-prev" class="upload-preview ${item?.image_url ? '' : 'hidden'}" src="${esc(item?.image_url || '')}" alt="preview" />
           <div class="flex1 stack-sm" style="gap:8px;">
-            <input class="input" name="image_url" id="bn-img-url" value="${esc(item?.image_url || '')}" placeholder="วาง URL รูป https://... หรือกดปุ่มอัปโหลดด้านล่าง" />
+            <input class="input" name="image_url" id="bn-img-url" value="${esc(item?.image_url || '')}" placeholder="วาง URL รูป/GIF https://... หรือกดปุ่มอัปโหลดด้านล่าง" />
             <div class="row-wrap">
               <label class="btn sm primary" style="cursor:pointer;">
-                ${ic('upload', 'ic-sm')} เลือกรูปแบนเนอร์จากเครื่อง
-                <input type="file" id="bn-file" accept="image/*" hidden />
+                ${ic('upload', 'ic-sm')} เลือกรูป / GIF ขยับได้
+                <input type="file" id="bn-file" accept="image/*,.gif" hidden />
               </label>
               <button type="button" class="btn sm ghost" id="bn-clear-img">ล้างรูป (ใช้สีพื้นหลัง)</button>
             </div>
