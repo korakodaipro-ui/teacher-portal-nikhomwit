@@ -7,9 +7,14 @@ import { qrcode } from './lib/qrcode.mjs';
    Teacher Quick-Add Shortcuts, and 2-Way Google Apps Script Sync
    ═══════════════════════════════════════════════════════════════════════ */
 
-const STORAGE_KEY = 'tp_portal_state_v7';
+const STORAGE_KEY = 'tp_portal_state_v8';
+const PREV_STORAGE_KEY = 'tp_portal_state_v7';
 const GAS_URL_KEY = 'tp_gas_url_v1';
 const SESSION_KEY = 'tp_session_v1';
+const UI_PREFS_KEY = 'tp_ui_prefs_v1';
+
+// หากคุณครู Deploy Google Apps Script แล้ว สามารถนำ Web App URL (/exec) มาวางตรงนี้เพื่อให้ทุกเครื่องซิงก์อัตโนมัติถาวร
+const DEFAULT_GAS_URL = '';
 
 const BG_THEMES = [
   { id: 'mist', label: 'ฟ้า-เขียวละมุน (Mist Sky & Sage · แนะนำ)' },
@@ -26,6 +31,9 @@ const PALETTES = [
   { id: 'mint', label: 'เขียวเซจสบายตา', color: 'linear-gradient(135deg,#6ead98,#4c8f7b)' },
 ];
 
+const THAI_MONTHS_SHORT = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+const SCHEDULE_CATS = ['ส่งงาน', 'สอบเก็บคะแนน', 'สอบกลางภาค', 'สอบปลายภาค', 'กิจกรรม'];
+
 /* ───────────────────────── Utilities ───────────────────────── */
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 const uid = (prefix = 'id') => `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
@@ -36,6 +44,53 @@ const fmtDate = (ts) => {
   catch { return ''; }
 };
 const ic = (name, cls = '') => `<svg class="ic ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+
+function isRecentLesson(l) {
+  const ts = Number(l?.updated_at || 0);
+  if (!ts) return false;
+  const diff = Date.now() - ts;
+  return diff >= 0 && diff <= 7 * 24 * 60 * 60 * 1000;
+}
+
+function isoDateOffset(daysFromToday) {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() + daysFromToday);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function getScheduleMeta(dueDateStr) {
+  const raw = String(dueDateStr || '').trim();
+  const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) {
+    return { day: '--', mon: '', daysLeft: 9999, label: 'กำหนดการ', cls: 'is-upcoming', fullThai: raw || '-' };
+  }
+  const y = Number(match[1]);
+  const m = Number(match[2]) - 1;
+  const d = Number(match[3]);
+  const target = new Date(y, m, d);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const daysLeft = Math.round((target.getTime() - today.getTime()) / 86400000);
+  let label = '';
+  let cls = 'is-upcoming';
+  if (daysLeft < 0) { label = `ผ่านมา ${Math.abs(daysLeft)} วัน`; cls = 'is-past'; }
+  else if (daysLeft === 0) { label = 'วันนี้!'; cls = 'is-today'; }
+  else if (daysLeft === 1) { label = 'พรุ่งนี้'; cls = 'is-soon'; }
+  else if (daysLeft <= 5) { label = `อีก ${daysLeft} วัน`; cls = 'is-soon'; }
+  else { label = `อีก ${daysLeft} วัน`; cls = 'is-upcoming'; }
+  return {
+    day: String(d),
+    mon: `${THAI_MONTHS_SHORT[m] || ''} ${String((y + 543) % 100).padStart(2, '0')}`,
+    daysLeft,
+    label,
+    cls,
+    fullThai: `${d} ${THAI_MONTHS_SHORT[m] || ''} ${y + 543}`,
+  };
+}
 
 function sanitizeUrl(raw, fallback = '') {
   const v = String(raw || '').trim();
@@ -363,6 +418,41 @@ async function createDefaultData() {
         created_at: now - 1000 * 60 * 60,
       },
     ],
+    schedules: [
+      {
+        id: 'sc_1',
+        title: 'ส่งใบงานสรุปหน่วยการเรียนรู้',
+        course_id: 'cs_civic',
+        due_date: isoDateOffset(5),
+        category: 'ส่งงาน',
+        note: 'ส่งผ่านห้องเรียนหรือแนบลิงก์ตามที่ครูกำหนด (แก้ไข/ลบได้ในหน้าหลังบ้าน)',
+        link_url: '#lessons?course=cs_civic',
+        is_active: true,
+        created_at: now,
+      },
+      {
+        id: 'sc_2',
+        title: 'สอบเก็บคะแนน วิชาสังคมศึกษา',
+        course_id: 'cs_social',
+        due_date: isoDateOffset(12),
+        category: 'สอบเก็บคะแนน',
+        note: 'ทบทวนหัวข้อเศรษฐศาสตร์และภูมิศาสตร์จากสไลด์การสอน',
+        link_url: '#lessons?course=cs_social',
+        is_active: true,
+        created_at: now - 3600000,
+      },
+      {
+        id: 'sc_3',
+        title: 'นำเสนอเหตุการณ์สำคัญทางประวัติศาสตร์',
+        course_id: 'cs_history',
+        due_date: isoDateOffset(18),
+        category: 'กิจกรรม',
+        note: 'เตรียมสไลด์กลุ่มละ 5–7 นาที ตามหัวข้อที่ได้รับมอบหมาย',
+        link_url: '#lessons?course=cs_history',
+        is_active: true,
+        created_at: now - 7200000,
+      },
+    ],
     announcements: [
       {
         id: 'an_1',
@@ -402,12 +492,36 @@ const state = {
   lessonCourseFilter: '',
   lessonSearch: '',
   lessonPinnedOnly: false,
+  pendingLessonId: '',
+  deferredInstallPrompt: null,
+  uiPrefs: { mode: 'light', fontScale: 'md' },
 };
 
 let slideTimer = null;
 
 function saveLocal() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data)); } catch { /* quota */ }
+}
+
+function loadUiPrefs() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(UI_PREFS_KEY) || 'null');
+    if (raw) {
+      state.uiPrefs.mode = raw.mode === 'dark' ? 'dark' : 'light';
+      state.uiPrefs.fontScale = ['md', 'lg', 'xl'].includes(raw.fontScale) ? raw.fontScale : 'md';
+    }
+  } catch { /* ignore */ }
+}
+
+function saveUiPrefs() {
+  try { localStorage.setItem(UI_PREFS_KEY, JSON.stringify(state.uiPrefs)); } catch { /* ignore */ }
+}
+
+function applyUiPrefs() {
+  const isDark = state.uiPrefs.mode === 'dark';
+  document.documentElement.setAttribute('data-mode', isDark ? 'dark' : 'light');
+  document.documentElement.setAttribute('data-font', state.uiPrefs.fontScale || 'md');
+  applyPalette();
 }
 
 function loadSession() {
@@ -434,7 +548,11 @@ function applyPalette() {
   document.documentElement.setAttribute('data-palette', pal);
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    meta.content = pal === 'mint' ? '#4c8f7b' : pal === 'sky' ? '#4b82ad' : '#45829c';
+    if (state.uiPrefs.mode === 'dark') {
+      meta.content = '#0f1923';
+    } else {
+      meta.content = pal === 'mint' ? '#4c8f7b' : pal === 'sky' ? '#4b82ad' : '#45829c';
+    }
   }
 }
 
@@ -496,6 +614,7 @@ async function syncFromGas(silent = true) {
     if (Array.isArray(json.banners)) state.data.banners = json.banners;
     if (Array.isArray(json.courses)) state.data.courses = json.courses;
     if (Array.isArray(json.lessons)) state.data.lessons = json.lessons;
+    if (Array.isArray(json.schedules)) state.data.schedules = json.schedules;
     if (Array.isArray(json.announcements)) state.data.announcements = json.announcements;
     if (Array.isArray(json.users) && json.users.length) state.data.users = json.users;
     if (Array.isArray(json.messages)) state.data.messages = json.messages;
@@ -581,6 +700,10 @@ function parseHash() {
   if (state.route === 'lessons' && params.get('course')) {
     state.lessonCourseFilter = params.get('course');
   }
+  const lsId = params.get('lesson');
+  if (lsId) {
+    state.pendingLessonId = lsId;
+  }
 }
 
 function navigateLink(url, openNewTab = false) {
@@ -626,6 +749,9 @@ function render() {
   const s = state.data.settings;
   const stats = getStats();
   const isAdmin = state.user?.role === 'admin';
+  const isDark = state.uiPrefs.mode === 'dark';
+  const fontScale = state.uiPrefs.fontScale || 'md';
+  const fontLabel = fontScale === 'xl' ? 'ก++' : fontScale === 'lg' ? 'ก+' : 'ก';
   document.title = s.site_name || 'ห้องเรียนออนไลน์คุณครู';
 
   if (state.route === 'admin' && !isAdmin) {
@@ -671,6 +797,12 @@ function render() {
           <button type="button" class="sync-pill ${syncClass}" id="sync-pill" title="สถานะการเชื่อมต่อ Google Sheets">
             ${ic('cloud')}<span>${esc(state.syncLabel)}</span>
           </button>
+          <button type="button" class="font-scale-btn hide-mobile ${fontScale !== 'md' ? 'active' : ''}" id="btn-font-scale" title="ปรับขนาดตัวอักษร (ปกติ / ใหญ่ / โปรเจกเตอร์)">
+            ${fontLabel}
+          </button>
+          <button type="button" class="top-icon-btn" id="btn-theme-mode" title="${isDark ? 'สลับเป็นโหมดสว่าง' : 'สลับเป็นโหมดถนอมสายตา (Dark Mode)'}" aria-label="สลับโหมดสีหน้าจอ">
+            ${ic(isDark ? 'sun' : 'moon')}
+          </button>
           <button type="button" class="top-icon-btn" id="btn-qr" title="QR Code แชร์ลิงก์เว็บ">
             ${ic('qr')}<span>QR เว็บ</span>
           </button>
@@ -695,7 +827,9 @@ function render() {
     <footer class="footer">
       <div class="topbar-inner" style="height:auto;flex-wrap:wrap;">
         <span>© ${new Date().getFullYear() + 543} ${esc(s.site_name)} · ${esc(s.teacher_name)}</span>
-        <div class="row-wrap" style="gap:14px;">
+        <div class="row-wrap" style="gap:12px;">
+          <button type="button" class="btn xs ghost" id="footer-font-scale" title="ปรับขนาดตัวอักษร">${ic('type', 'ic-sm')} ตัวอักษร: ${fontLabel}</button>
+          ${state.deferredInstallPrompt ? `<button type="button" class="btn xs soft" id="btn-install-pwa">${ic('download', 'ic-sm')} ติดตั้งแอป</button>` : ''}
           <a href="#home" class="muted">หน้าหลัก</a>
           <a href="#courses" class="muted">รายวิชา</a>
           <a href="#lessons" class="muted">เนื้อหา</a>
@@ -716,9 +850,38 @@ function render() {
 
   requestAnimationFrame(positionNavSlider);
 
+  const cycleFontScale = () => {
+    const order = ['md', 'lg', 'xl'];
+    const labels = { md: 'ขนาดตัวอักษรปกติ', lg: 'ขนาดตัวอักษรใหญ่ (อ่านง่าย)', xl: 'ขนาดใหญ่พิเศษ (ฉายหน้าห้อง)' };
+    const next = order[(order.indexOf(state.uiPrefs.fontScale || 'md') + 1) % order.length];
+    state.uiPrefs.fontScale = next;
+    saveUiPrefs();
+    applyUiPrefs();
+    toast(labels[next]);
+    render();
+  };
+
+  document.getElementById('btn-theme-mode')?.addEventListener('click', () => {
+    state.uiPrefs.mode = state.uiPrefs.mode === 'dark' ? 'light' : 'dark';
+    saveUiPrefs();
+    applyUiPrefs();
+    toast(state.uiPrefs.mode === 'dark' ? 'เปิดโหมดถนอมสายตา (Dark Mode)' : 'สลับเป็นโหมดสว่างแล้ว');
+    render();
+  });
+  document.getElementById('btn-font-scale')?.addEventListener('click', cycleFontScale);
+  document.getElementById('footer-font-scale')?.addEventListener('click', cycleFontScale);
+  document.getElementById('btn-install-pwa')?.addEventListener('click', async () => {
+    const ev = state.deferredInstallPrompt;
+    if (!ev) return;
+    ev.prompt();
+    try { await ev.userChoice; } catch { /* ignore */ }
+    state.deferredInstallPrompt = null;
+    render();
+  });
+
   document.getElementById('btn-login')?.addEventListener('click', () => openAuthModal('login'));
   document.getElementById('btn-register')?.addEventListener('click', () => openAuthModal('register'));
-  document.getElementById('btn-qr')?.addEventListener('click', openQrModal);
+  document.getElementById('btn-qr')?.addEventListener('click', () => openQrModal());
   document.getElementById('sync-pill')?.addEventListener('click', () => {
     if (state.gasUrl) syncFromGas(false);
     else if (isAdmin) { state.adminTab = 'settings'; window.location.hash = '#admin'; }
@@ -737,6 +900,15 @@ function render() {
   else if (state.route === 'lessons') renderLessons(view);
   else if (state.route === 'contact') renderContact(view);
   else if (state.route === 'admin') renderAdmin(view);
+
+  if (state.pendingLessonId) {
+    const targetId = state.pendingLessonId;
+    state.pendingLessonId = '';
+    const found = (state.data.lessons || []).find((x) => String(x.id) === String(targetId));
+    if (found) {
+      requestAnimationFrame(() => openLessonModal(found));
+    }
+  }
 }
 
 /* ───────────────────────── HOME VIEW ───────────────────────── */
@@ -757,6 +929,11 @@ function renderHome(root) {
   const announcements = state.data.announcements
     .filter((a) => a.is_active !== false)
     .sort((a, b) => (b.is_pinned ? 1 : 0) - (a.is_pinned ? 1 : 0) || (Number(b.created_at) || 0) - (Number(a.created_at) || 0));
+  const schedules = (state.data.schedules || [])
+    .filter((sc) => sc.is_active !== false)
+    .map((sc) => ({ ...sc, _meta: getScheduleMeta(sc.due_date) }))
+    .filter((sc) => sc._meta.daysLeft >= -2)
+    .sort((a, b) => a._meta.daysLeft - b._meta.daysLeft);
 
   if (state.slideIndex >= banners.length) state.slideIndex = 0;
   if (state.annIndex >= announcements.length) state.annIndex = 0;
@@ -773,6 +950,7 @@ function renderHome(root) {
           <div class="row-wrap" style="gap:7px;">
             <button type="button" class="btn xs primary" id="qb-banner">${ic('image', 'ic-sm')} + เพิ่มรูปแบนเนอร์</button>
             <button type="button" class="btn xs" id="qb-lesson">${ic('slides', 'ic-sm')} + เพิ่มเนื้อหา / สไลด์</button>
+            <button type="button" class="btn xs" id="qb-schedule">${ic('calendar', 'ic-sm')} + เพิ่มกำหนดการ</button>
             <button type="button" class="btn xs" id="qb-course">${ic('list', 'ic-sm')} + เพิ่มรายวิชา</button>
             <button type="button" class="btn xs" id="qb-ann">${ic('megaphone', 'ic-sm')} + เพิ่มประกาศ</button>
           </div>
@@ -965,13 +1143,13 @@ function renderHome(root) {
           <div class="sec-head">
             <div>
               <h2>
-                <span style="color:var(--warn);display:inline-flex;">${ic('thumbtack')}</span> ปักหมุด
+                <span style="color:var(--warn);display:inline-flex;">${ic('thumbtack')}</span> ปักหมุด (${pinnedLessons.length})
               </h2>
             </div>
             <a href="#lessons" class="btn sm soft">ดูทั้งหมด ${ic('arrow', 'ic-sm')}</a>
           </div>
           <div class="grid-2">
-            ${pinnedLessons.slice(0, 4).map((l) => renderTopicCard(l, true)).join('')}
+            ${pinnedLessons.map((l) => renderTopicCard(l, true)).join('')}
           </div>
         </section>
       ` : ''}
@@ -989,14 +1167,60 @@ function renderHome(root) {
           ${courses.map(renderCourseCard).join('')}
         </div>
       </section>
+
+      <!-- 6. UPCOMING SCHEDULES / DEADLINES & EXAM COUNTDOWN -->
+      ${schedules.length ? `
+        <section class="stack-sm" style="margin-top:4px;" aria-label="กำหนดการและวันสอบ">
+          <div class="sec-head">
+            <div>
+              <h2 style="display:flex;align-items:center;gap:8px;">
+                <span style="color:var(--pri);display:inline-flex;">${ic('calendar')}</span> กำหนดการและวันสอบ
+              </h2>
+              <p>ติดตามกำหนดส่งงาน สอบเก็บคะแนน และกิจกรรมรายวิชาที่ใกล้จะถึง</p>
+            </div>
+            ${isAdmin ? `<button type="button" class="btn sm soft" id="btn-home-add-sched">${ic('plus', 'ic-sm')} จัดการกำหนดการ</button>` : ''}
+          </div>
+          <div class="schedule-grid">
+            ${schedules.slice(0, 6).map((sc) => {
+              const c = getCourseById(sc.course_id);
+              const meta = sc._meta;
+              return `
+                <article class="schedule-card ${sc.link_url ? 'clickable' : ''}"
+                         ${sc.link_url ? `data-sched-link="${esc(sc.link_url)}" role="button" tabindex="0"` : ''}>
+                  <div class="sched-date">
+                    <span class="day num">${esc(meta.day)}</span>
+                    <span class="mon">${esc(meta.mon)}</span>
+                  </div>
+                  <div class="schedule-body">
+                    <div class="row-wrap" style="gap:6px;">
+                      <span class="countdown-pill ${meta.cls}">${ic('clock', 'ic-sm')} ${esc(meta.label)}</span>
+                      <span class="badge">${esc(sc.category || 'ส่งงาน')}</span>
+                    </div>
+                    <div class="schedule-title">${esc(sc.title)}</div>
+                    ${c ? `<span class="badge pri" style="width:fit-content;">${esc(c.title)}</span>` : ''}
+                    ${sc.note ? `<div class="schedule-note">${esc(sc.note)}</div>` : ''}
+                  </div>
+                </article>
+              `;
+            }).join('')}
+          </div>
+        </section>
+      ` : ''}
     </div>
   `;
 
   // Teacher Quickbar actions
   root.querySelector('#qb-banner')?.addEventListener('click', () => openBannerModal(null));
   root.querySelector('#qb-lesson')?.addEventListener('click', () => openLessonFormModal(null));
+  root.querySelector('#qb-schedule')?.addEventListener('click', () => openScheduleFormModal(null));
   root.querySelector('#qb-course')?.addEventListener('click', () => openCourseModal(null));
   root.querySelector('#qb-ann')?.addEventListener('click', () => openAnnFormModal(null));
+  root.querySelector('#btn-home-add-sched')?.addEventListener('click', () => { state.adminTab = 'schedules'; window.location.hash = '#admin'; });
+  root.querySelectorAll('[data-sched-link]').forEach((card) => {
+    const go = () => navigateLink(card.dataset.schedLink, /^https?:\/\//i.test(card.dataset.schedLink || ''));
+    card.addEventListener('click', go);
+    card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+  });
 
   // Always-Playing Horizontal Auto-Sliding Hero Carousel
   const SLIDE_MS = 4500;
@@ -1123,6 +1347,8 @@ function getCourseById(courseId) {
 
 function renderTopicCard(l, showCourseBadge = false) {
   const c = getCourseById(l.course_id);
+  const isNew = isRecentLesson(l);
+  const hasMedia = Boolean(l.slide_url || l.video_url || l.worksheet_url || l.quiz_url || l.resource_url);
   return `
     <article class="pin-banner-card" data-open-lesson="${esc(l.id)}" role="button" tabindex="0">
       ${l.image_url ? `
@@ -1132,21 +1358,26 @@ function renderTopicCard(l, showCourseBadge = false) {
       ` : `
         <div class="pin-thumb no-img bg-pastel">
           ${l.is_pinned ? `<span class="badge warn">${ic('thumbtack', 'ic-sm')} ปักหมุด</span>` : ''}
+          ${isNew ? `<span class="badge new-tag">NEW</span>` : ''}
           ${l.slide_url ? `<span class="badge ok">${ic('slides', 'ic-sm')} มีสไลด์</span>` : ''}
         </div>
       `}
       <div class="pin-body">
-        ${(l.is_pinned || l.slide_url || (showCourseBadge && c)) ? `
+        ${(l.is_pinned || isNew || l.slide_url || l.video_url || l.worksheet_url || l.quiz_url || (showCourseBadge && c)) ? `
           <div class="row-wrap" style="gap:6px;">
+            ${isNew ? `<span class="badge new-tag">NEW</span>` : ''}
             ${l.is_pinned ? `<span class="badge warn">${ic('thumbtack', 'ic-sm')} ปักหมุด</span>` : ''}
-            ${l.slide_url ? `<span class="badge ok">${ic('slides', 'ic-sm')} มีสไลด์</span>` : ''}
+            ${l.slide_url ? `<span class="badge ok">${ic('slides', 'ic-sm')} สไลด์</span>` : ''}
+            ${l.video_url ? `<span class="badge">${ic('video', 'ic-sm')} วิดีโอ</span>` : ''}
+            ${l.worksheet_url ? `<span class="badge">${ic('file', 'ic-sm')} ใบงาน</span>` : ''}
+            ${l.quiz_url ? `<span class="badge">${ic('quiz', 'ic-sm')} แบบทดสอบ</span>` : ''}
             ${showCourseBadge && c ? `<span class="badge pri">${esc(c.title)}</span>` : ''}
           </div>
         ` : ''}
         <h3 style="font-size:16px;line-height:1.38;">${esc(l.title)}</h3>
         ${l.summary ? `<p class="muted sm">${esc(l.summary)}</p>` : ''}
         <div class="row-between" style="padding-top:6px;margin-top:auto;">
-          <span class="muted sm">${l.slide_url ? 'สไลด์พร้อมเปิดดู' : 'พื้นที่สไลด์'}</span>
+          <span class="muted sm">${hasMedia ? 'สื่อการสอนพร้อมเปิดดู' : 'พื้นที่สไลด์'}</span>
           <span class="btn xs soft">${l.slide_url ? 'เปิดสไลด์' : 'เปิดหัวข้อ'} ${ic('arrow', 'ic-sm')}</span>
         </div>
       </div>
@@ -1352,34 +1583,87 @@ function bindCourseLessonClicks(root) {
   });
 }
 
+function getTopicShareUrl(l) {
+  const u = new URL(window.location.href.split('#')[0]);
+  if (state.gasUrl) u.searchParams.set('api', state.gasUrl);
+  const hashParams = new URLSearchParams();
+  if (l.course_id) hashParams.set('course', l.course_id);
+  hashParams.set('lesson', l.id);
+  return `${u.toString()}#lessons?${hashParams.toString()}`;
+}
+
 function openLessonModal(l) {
   const c = getCourseById(l.course_id);
   const isAdmin = state.user?.role === 'admin';
-  const embedUrl = getEmbedUrl(l.slide_url);
+  const isNew = isRecentLesson(l);
+  const slideEmbed = getEmbedUrl(l.slide_url);
+  const videoEmbed = getEmbedUrl(l.video_url);
+  const initialMode = slideEmbed ? 'slide' : (videoEmbed ? 'video' : '');
+  const initialEmbed = initialMode === 'slide' ? slideEmbed : videoEmbed;
+  const initialRaw = initialMode === 'slide' ? l.slide_url : l.video_url;
+  const topicUrl = getTopicShareUrl(l);
+
+  const attachments = [];
+  if (l.video_url) {
+    attachments.push({ kind: 'video', icon: 'video', title: 'คลิปวิดีโอประกอบการสอน', sub: 'YouTube / วิดีโอการเรียนรู้', url: sanitizeUrl(l.video_url) });
+  }
+  if (l.worksheet_url) {
+    attachments.push({ kind: 'sheet', icon: 'file', title: 'ใบงาน / เอกสารประกอบ', sub: 'เปิดดูหรือดาวน์โหลดใบงาน PDF', url: sanitizeUrl(l.worksheet_url) });
+  }
+  if (l.quiz_url) {
+    attachments.push({ kind: 'quiz', icon: 'quiz', title: 'แบบทดสอบ / ควิซทบทวน', sub: 'Google Forms · Quizizz · Kahoot', url: sanitizeUrl(l.quiz_url) });
+  }
+  if (l.resource_url) {
+    attachments.push({ kind: 'extra', icon: 'ext', title: l.resource_label || 'เอกสาร / ลิงก์เพิ่มเติม', sub: 'ลิงก์เรียนรู้เพิ่มเติมจากคุณครู', url: sanitizeUrl(l.resource_url) });
+  }
 
   openModal(l.title, `
     <div class="stack-sm">
       <div class="row-between">
         <div class="row-wrap" style="gap:7px;">
+          ${isNew ? `<span class="badge new-tag">NEW</span>` : ''}
           ${l.is_pinned ? `<span class="badge warn">${ic('thumbtack', 'ic-sm')} ปักหมุด</span>` : ''}
           ${c ? `<span class="badge pri">${esc(c.title)}</span>` : ''}
           ${l.duration ? `<span class="badge">${ic('clock', 'ic-sm')} ${esc(l.duration)}</span>` : ''}
         </div>
-        ${isAdmin ? `<button type="button" class="btn xs primary" id="btn-edit-this-lesson">${ic('slides', 'ic-sm')} ${embedUrl ? 'แก้ไขสไลด์' : '+ ใส่ลิงก์สไลด์'}</button>` : ''}
+        <div class="row-wrap" style="gap:6px;">
+          <button type="button" class="btn xs soft" id="btn-topic-qr" title="แสดง QR Code เปิดหัวข้อนี้โดยตรง">${ic('qr', 'ic-sm')} QR หัวข้อนี้</button>
+          <button type="button" class="btn xs" id="btn-topic-copy" title="คัดลอกลิงก์หัวข้อนี้">${ic('copy', 'ic-sm')} คัดลอกลิงก์</button>
+          ${isAdmin ? `<button type="button" class="btn xs primary" id="btn-edit-this-lesson">${ic('slides', 'ic-sm')} ${initialEmbed ? 'แก้ไขสไลด์ / สื่อ' : '+ ใส่ลิงก์สไลด์'}</button>` : ''}
+        </div>
       </div>
 
-      ${embedUrl ? `
-        <div class="stack-sm" style="gap:8px;">
-          <div class="row-between">
-            <span class="sm" style="font-weight:700;color:var(--pri-deep);display:inline-flex;align-items:center;gap:6px;">
-              ${ic('slides', 'ic-sm')} สไลด์ประกอบการสอน
-            </span>
-            <a href="${esc(sanitizeUrl(l.slide_url))}" target="_blank" rel="noopener noreferrer" class="btn xs">
-              เปิดเต็มจอ ${ic('ext', 'ic-sm')}
-            </a>
+      ${initialEmbed ? `
+        <div class="slide-stage" id="lesson-slide-stage">
+          <div class="fs-hud">
+            <span class="fs-hud-title">${esc(l.title)}</span>
+            <div class="row" style="gap:7px;flex:none;">
+              <button type="button" class="btn xs" id="btn-fs-qr" style="background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.22);">${ic('qr', 'ic-sm')} QR หัวข้อนี้</button>
+              <button type="button" class="btn xs primary" id="btn-fs-exit">${ic('minimize', 'ic-sm')} ออกจากเต็มจอ (ESC)</button>
+            </div>
           </div>
+
+          <div class="slide-stage-bar">
+            ${(slideEmbed && videoEmbed) ? `
+              <div class="media-tabs" role="tablist">
+                <button type="button" class="media-tab active" data-media-tab="slide">${ic('slides', 'ic-sm')} สไลด์การสอน</button>
+                <button type="button" class="media-tab" data-media-tab="video">${ic('video', 'ic-sm')} คลิปวิดีโอ</button>
+              </div>
+            ` : `
+              <span class="sm" style="font-weight:700;color:var(--pri-deep);display:inline-flex;align-items:center;gap:6px;">
+                ${ic(initialMode === 'video' ? 'video' : 'slides', 'ic-sm')} ${initialMode === 'video' ? 'คลิปวิดีโอประกอบการสอน' : 'สไลด์ประกอบการสอน'}
+              </span>
+            `}
+            <div class="slide-stage-actions">
+              <button type="button" class="btn xs primary" id="btn-slide-fs">${ic('maximize', 'ic-sm')} นำเสนอเต็มจอ</button>
+              <a href="${esc(sanitizeUrl(initialRaw))}" target="_blank" rel="noopener noreferrer" class="btn xs" id="btn-slide-ext">
+                เปิดแท็บใหม่ ${ic('ext', 'ic-sm')}
+              </a>
+            </div>
+          </div>
+
           <div class="slide-frame-wrap">
-            <iframe src="${esc(embedUrl)}" title="${esc(l.title)}" loading="lazy" allowfullscreen allow="autoplay; fullscreen"></iframe>
+            <iframe id="lesson-media-iframe" src="${esc(initialEmbed)}" title="${esc(l.title)}" loading="lazy" allowfullscreen allow="autoplay; fullscreen"></iframe>
           </div>
         </div>
       ` : `
@@ -1388,8 +1672,8 @@ function openLessonModal(l) {
           <div class="kpi-icon c-pri" style="width:44px;height:44px;border-radius:14px;">${ic('slides', 'ic-lg')}</div>
           <div style="font-weight:700;color:var(--ink);">พื้นที่สำหรับสไลด์การสอน</div>
           ${isAdmin ? `
-            <p class="muted sm">วางลิงก์ Google Slides, Canva, YouTube หรือ PDF เพื่อแสดงสไลด์ในหัวข้อนี้</p>
-            <button type="button" class="btn sm primary" id="btn-add-slide-slot">${ic('plus', 'ic-sm')} ใส่ลิงก์สไลด์ตอนนี้</button>
+            <p class="muted sm">วางลิงก์ Google Slides, Canva, YouTube, ใบงาน PDF หรือแบบทดสอบ เพื่อแสดงในหัวข้อนี้</p>
+            <button type="button" class="btn sm primary" id="btn-add-slide-slot">${ic('plus', 'ic-sm')} ใส่ลิงก์สไลด์ / สื่อตอนนี้</button>
           ` : `
             <p class="muted sm">ยังไม่ได้แนบสไลด์สำหรับหัวข้อนี้</p>
           `}
@@ -1399,12 +1683,21 @@ function openLessonModal(l) {
       ${l.summary ? `<p style="font-weight:600;color:var(--ink);">${esc(l.summary)}</p>` : ''}
       ${l.content ? `<div class="lesson-prose">${esc(l.content)}</div>` : ''}
 
-      ${l.resource_url ? `
-        <div class="row-between" style="padding-top:6px;">
-          <span class="muted sm">เอกสาร / ลิงก์เพิ่มเติม</span>
-          <a href="${esc(sanitizeUrl(l.resource_url))}" target="_blank" rel="noopener noreferrer" class="btn primary sm">
-            ${esc(l.resource_label || 'เปิดเอกสาร / ลิงก์เพิ่มเติม')} ${ic('ext', 'ic-sm')}
-          </a>
+      ${attachments.length ? `
+        <div class="stack-sm" style="gap:7px;padding-top:4px;">
+          <span class="muted sm" style="font-weight:700;">สื่อการเรียนรู้และลิงก์ประกอบ (${attachments.length})</span>
+          <div class="resource-strip">
+            ${attachments.map((att) => `
+              <a href="${esc(att.url)}" target="_blank" rel="noopener noreferrer" class="resource-pill kind-${att.kind}">
+                <span class="resource-pill-ic">${ic(att.icon, 'ic-sm')}</span>
+                <span class="resource-pill-meta">
+                  <b>${esc(att.title)}</b>
+                  <small>${esc(att.sub)}</small>
+                </span>
+                ${ic('ext', 'ic-sm')}
+              </a>
+            `).join('')}
+          </div>
         </div>
       ` : ''}
     </div>
@@ -1417,6 +1710,68 @@ function openLessonModal(l) {
       };
       m.querySelector('#btn-edit-this-lesson')?.addEventListener('click', openEdit);
       m.querySelector('#btn-add-slide-slot')?.addEventListener('click', openEdit);
+
+      const openTopicQr = () => {
+        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+        openQrModal({
+          title: `QR หัวข้อ: ${l.title}`,
+          subtitle: 'ให้นักเรียนสแกน QR Code นี้เพื่อเปิดหน้าสไลด์และสื่อของหัวข้อนี้ได้ทันทีบนมือถือ',
+          url: topicUrl,
+        });
+      };
+      m.querySelector('#btn-topic-qr')?.addEventListener('click', openTopicQr);
+      m.querySelector('#btn-fs-qr')?.addEventListener('click', openTopicQr);
+
+      m.querySelector('#btn-topic-copy')?.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(topicUrl); toast('คัดลอกลิงก์หัวข้อนี้แล้ว!'); }
+        catch { toast('คัดลอกไม่สำเร็จ กรุณากดปุ่ม QR หัวข้อนี้แทน', 'err'); }
+      });
+
+      // Slide / Video inline tab switcher
+      const iframe = m.querySelector('#lesson-media-iframe');
+      const extBtn = m.querySelector('#btn-slide-ext');
+      m.querySelectorAll('[data-media-tab]').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const kind = tab.dataset.mediaTab;
+          m.querySelectorAll('[data-media-tab]').forEach((t) => t.classList.toggle('active', t === tab));
+          if (iframe) iframe.src = kind === 'video' ? videoEmbed : slideEmbed;
+          if (extBtn) extBtn.href = sanitizeUrl(kind === 'video' ? l.video_url : l.slide_url);
+        });
+      });
+
+      // Classroom Fullscreen Presentation Mode
+      const stageEl = m.querySelector('#lesson-slide-stage');
+      if (stageEl) {
+        const enterFs = () => {
+          stageEl.classList.add('is-fullscreen');
+          if (stageEl.requestFullscreen) stageEl.requestFullscreen().catch(() => {});
+        };
+        const exitFs = () => {
+          stageEl.classList.remove('is-fullscreen');
+          if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+        };
+        const onKey = (ev) => {
+          if (ev.key === 'Escape' && stageEl.classList.contains('is-fullscreen')) {
+            exitFs();
+          }
+        };
+        const onFsChange = () => {
+          if (!document.fullscreenElement && stageEl.classList.contains('is-fullscreen')) {
+            stageEl.classList.remove('is-fullscreen');
+          }
+        };
+        m.querySelector('#btn-slide-fs')?.addEventListener('click', enterFs);
+        m.querySelector('#btn-fs-exit')?.addEventListener('click', exitFs);
+        document.addEventListener('keydown', onKey);
+        document.addEventListener('fullscreenchange', onFsChange);
+        const origCleanup = () => {
+          document.removeEventListener('keydown', onKey);
+          document.removeEventListener('fullscreenchange', onFsChange);
+        };
+        m.addEventListener('click', (ev) => {
+          if (ev.target === m || ev.target.closest('[data-close-modal]')) origCleanup();
+        });
+      }
     },
   });
 }
@@ -1680,10 +2035,17 @@ function openAuthModal(defaultTab = 'login') {
 }
 
 /* ───────────────────────── QR SHARE MODAL ───────────────────────── */
-function openQrModal() {
-  const shareUrlObj = new URL(window.location.href.split('#')[0]);
-  if (state.gasUrl) shareUrlObj.searchParams.set('api', state.gasUrl);
-  const shareUrl = shareUrlObj.toString();
+function openQrModal(opts = {}) {
+  let shareUrl = opts?.url || '';
+  if (!shareUrl) {
+    const shareUrlObj = new URL(window.location.href.split('#')[0]);
+    if (state.gasUrl) shareUrlObj.searchParams.set('api', state.gasUrl);
+    shareUrl = shareUrlObj.toString();
+  }
+  const modalTitle = opts?.title || 'QR Code แชร์ลิงก์เว็บไซต์';
+  const modalSub = opts?.subtitle || (state.gasUrl
+    ? 'สแกน QR นี้แล้วเว็บจะเชื่อมกับ Google Sheets ของคุณครูให้อัตโนมัติทันที'
+    : 'แชร์ QR Code หรือลิงก์นี้ให้นักเรียนเข้าสู่หน้าเว็บได้เลย');
 
   let svgQr = '';
   try {
@@ -1693,9 +2055,9 @@ function openQrModal() {
     svgQr = q.createSvgTag({ scalable: true, margin: 2 });
   } catch { svgQr = '<p class="muted">ไม่สามารถสร้าง QR ได้</p>'; }
 
-  openModal('QR Code แชร์ลิงก์เว็บไซต์', `
+  openModal(modalTitle, `
     <div class="stack-sm" style="text-align:center;">
-      <p class="muted sm">${state.gasUrl ? 'สแกน QR นี้แล้วเว็บจะเชื่อมกับ Google Sheets ของคุณครูให้อัตโนมัติทันที' : 'แชร์ QR Code หรือลิงก์นี้ให้นักเรียนเข้าสู่หน้าเว็บได้เลย'}</p>
+      <p class="muted sm">${esc(modalSub)}</p>
       <div class="qr-box"><div style="width:210px;height:210px;">${svgQr}</div></div>
       <div class="row" style="gap:8px;">
         <input class="input" id="qr-url-inp" readonly value="${esc(shareUrl)}" />
@@ -1705,7 +2067,7 @@ function openQrModal() {
   `, {
     onMount: (m) => {
       m.querySelector('#btn-copy-qr').addEventListener('click', async () => {
-        try { await navigator.clipboard.writeText(shareUrl); toast('คัดลอกลิงก์เว็บเรียบร้อยแล้ว'); }
+        try { await navigator.clipboard.writeText(shareUrl); toast('คัดลอกลิงก์เรียบร้อยแล้ว'); }
         catch { m.querySelector('#qr-url-inp').select(); document.execCommand('copy'); toast('คัดลอกลิงก์แล้ว'); }
       });
     },
@@ -1716,11 +2078,13 @@ function openQrModal() {
 function renderAdmin(root) {
   const d = state.data;
   const unread = d.messages.filter((m) => !m.is_read).length;
+  const schedCount = (d.schedules || []).length;
 
   const tabs = [
     { id: 'banners', label: `แบนเนอร์ (${d.banners.length})`, icon: 'image' },
     { id: 'courses', label: `รายวิชา (${d.courses.length})`, icon: 'list' },
     { id: 'lessons', label: `เนื้อหา & สไลด์ (${d.lessons.length})`, icon: 'slides' },
+    { id: 'schedules', label: `กำหนดการ (${schedCount})`, icon: 'calendar' },
     { id: 'announcements', label: `ประกาศ (${d.announcements.length})`, icon: 'megaphone' },
     { id: 'settings', label: 'ตั้งค่า & Google Sheets', icon: 'sheet' },
     { id: 'messages', label: `ข้อความ${unread ? ` (${unread})` : ''}`, icon: 'msg' },
@@ -1734,7 +2098,7 @@ function renderAdmin(root) {
           <h1 style="font-size:23px;font-weight:800;display:flex;align-items:center;gap:9px;">
             <span style="color:var(--pri);display:inline-flex;">${ic('shield', 'ic-lg')}</span> ระบบหลังบ้านคุณครู
           </h1>
-          <p class="muted" style="margin-top:3px;">เพิ่มรูปแบนเนอร์ ฝังสไลด์ ปักหมุดเนื้อหา และเชื่อมต่อ Google Sheets แบบ 2 ทาง</p>
+          <p class="muted" style="margin-top:3px;">เพิ่มรูปแบนเนอร์ ฝังสไลด์ แนบวิดีโอ/ใบงาน/แบบทดสอบ ตั้งกำหนดการสอบ และเชื่อมต่อ Google Sheets</p>
         </div>
         <div class="row">
           ${state.gasUrl ? `<button type="button" class="btn sm" id="adm-sync-now">${ic('refresh', 'ic-sm')} ซิงก์ตอนนี้</button>` : ''}
@@ -1761,6 +2125,7 @@ function renderAdmin(root) {
   if (state.adminTab === 'banners') renderAdminBanners(body);
   else if (state.adminTab === 'courses') renderAdminCourses(body);
   else if (state.adminTab === 'lessons') renderAdminLessons(body);
+  else if (state.adminTab === 'schedules') renderAdminSchedules(body);
   else if (state.adminTab === 'announcements') renderAdminAnnouncements(body);
   else if (state.adminTab === 'settings') renderAdminSettings(body);
   else if (state.adminTab === 'messages') renderAdminMessages(body);
@@ -2070,15 +2435,15 @@ function openCourseModal(item) {
   });
 }
 
-/* 3. Admin Lessons (With Slide Embed + Cover Image + 1-Click Pinning!) */
+/* 3. Admin Lessons (With Slide Embed + Multi-Media + Cover Image + 1-Click Pinning!) */
 function renderAdminLessons(el) {
   const list = [...state.data.lessons].sort((a, b) => (b.is_pinned ? 1 : 0) - (a.is_pinned ? 1 : 0) || (Number(b.created_at) || 0) - (Number(a.created_at) || 0));
   el.innerHTML = `
     <div class="stack-sm">
       <div class="row-between">
         <div>
-          <h3>จัดการเนื้อหา สไลด์การสอน & ปักหมุด</h3>
-          <p class="muted sm">เพิ่มรูปประกอบ วางลิงก์สไลด์ (Google Slides / Canva / YouTube / PDF) และกดปุ่ม 📌 เพื่อปักหมุดขึ้นหน้าแรกได้ทันที</p>
+          <h3>จัดการเนื้อหา สไลด์ สื่อประกอบ & ปักหมุด</h3>
+          <p class="muted sm">วางลิงก์สไลด์ (Google Slides / Canva) แนบคลิป YouTube ใบงาน PDF แบบทดสอบ และกด 📌 เพื่อปักหมุดขึ้นหน้าแรกได้ทันที</p>
         </div>
         <button type="button" class="btn primary" id="btn-add-ls">${ic('plus', 'ic-sm')} เพิ่มเนื้อหา / สไลด์</button>
       </div>
@@ -2089,14 +2454,19 @@ function renderAdminLessons(el) {
             ${l.image_url ? `<img class="lesson-mini-thumb" src="${esc(l.image_url)}" alt="" />` : ''}
             <div class="flex1">
               <div class="row-wrap" style="gap:6px;margin-bottom:4px;">
+                ${isRecentLesson(l) ? `<span class="badge new-tag">NEW</span>` : ''}
                 ${l.is_pinned ? `<span class="badge warn">${ic('thumbtack', 'ic-sm')} ปักหมุด</span>` : ''}
-                ${l.slide_url ? `<span class="badge ok">${ic('slides', 'ic-sm')} มีสไลด์</span>` : ''}
+                ${l.slide_url ? `<span class="badge ok">${ic('slides', 'ic-sm')} สไลด์</span>` : ''}
+                ${l.video_url ? `<span class="badge">${ic('video', 'ic-sm')} วิดีโอ</span>` : ''}
+                ${l.worksheet_url ? `<span class="badge">${ic('file', 'ic-sm')} ใบงาน</span>` : ''}
+                ${l.quiz_url ? `<span class="badge">${ic('quiz', 'ic-sm')} แบบทดสอบ</span>` : ''}
                 <b>${esc(l.title)}</b>
                 ${c ? `<span class="badge pri">${esc(c.title)}</span>` : ''}
               </div>
               <div class="muted sm">${esc(l.summary || '')}</div>
             </div>
             <div class="row" style="gap:6px;">
+              <button type="button" class="icon-btn" data-qr-ls="${esc(l.id)}" title="QR Code หัวข้อนี้">${ic('qr', 'ic-sm')}</button>
               <button type="button" class="icon-btn ${l.is_pinned ? 'pinned' : ''}" data-pin-ls="${esc(l.id)}" title="${l.is_pinned ? 'เลิกปักหมุด' : 'ปักหมุดขึ้นหน้าแรก'}">
                 ${ic('thumbtack', 'ic-sm')}
               </button>
@@ -2109,6 +2479,15 @@ function renderAdminLessons(el) {
     </div>
   `;
   el.querySelector('#btn-add-ls').addEventListener('click', () => openLessonFormModal(null));
+  el.querySelectorAll('[data-qr-ls]').forEach((b) => b.addEventListener('click', () => {
+    const found = state.data.lessons.find((x) => x.id === b.dataset.qrLs);
+    if (!found) return;
+    openQrModal({
+      title: `QR หัวข้อ: ${found.title}`,
+      subtitle: 'สแกน QR Code นี้เพื่อเปิดหน้าสไลด์และสื่อของหัวข้อนี้ได้ทันทีบนมือถือ',
+      url: getTopicShareUrl(found),
+    });
+  }));
   el.querySelectorAll('[data-pin-ls]').forEach((b) => b.addEventListener('click', async () => {
     const id = b.dataset.pinLs;
     let updated = null;
@@ -2135,7 +2514,7 @@ function renderAdminLessons(el) {
 
 function openLessonFormModal(item) {
   const isEdit = Boolean(item);
-  openModal(isEdit ? 'แก้ไขเนื้อหา / สไลด์' : 'เพิ่มเนื้อหา / สไลด์ใหม่', `
+  openModal(isEdit ? 'แก้ไขเนื้อหา / สไลด์และสื่อประกอบ' : 'เพิ่มเนื้อหา / สไลด์ใหม่', `
     <form id="ls-form" class="stack-sm">
       <div class="grid-2">
         <div class="field">
@@ -2151,9 +2530,25 @@ function openLessonFormModal(item) {
       <div class="field"><label class="field-label">ชื่อหัวข้อเนื้อหา *</label><input class="input" name="title" required value="${esc(item?.title || '')}" placeholder="เช่น หน่วยที่ 1: พื้นฐานสำคัญ + สไลด์ประกอบ" /></div>
 
       <div class="field">
-        <label class="field-label">ลิงก์สไลด์ / วิดีโอ (ฝังให้เปิดเลื่อนดูได้ในหน้าเนื้อหาทันที!)</label>
-        <input class="input" name="slide_url" value="${esc(item?.slide_url || '')}" placeholder="วางลิงก์ Google Slides, Canva, YouTube หรือ Google Drive PDF" />
-        <small>รองรับอัตโนมัติ: ลิงก์แชร์ Google Slides · ลิงก์ Canva · ลิงก์ YouTube · ลิงก์ไฟล์ PDF ใน Google Drive</small>
+        <label class="field-label">ลิงก์สไลด์หลัก (ฝังให้เปิดเลื่อนดูและนำเสนอเต็มจอได้ทันที!)</label>
+        <input class="input" name="slide_url" value="${esc(item?.slide_url || '')}" placeholder="วางลิงก์ Google Slides, Canva หรือ Google Drive PDF" />
+        <small>รองรับอัตโนมัติ: ลิงก์แชร์ Google Slides · ลิงก์ Canva · ลิงก์ไฟล์ PDF ใน Google Drive</small>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label class="field-label">คลิปวิดีโอประกอบ (YouTube · ไม่บังคับ)</label>
+          <input class="input" name="video_url" value="${esc(item?.video_url || '')}" placeholder="https://youtu.be/... หรือ youtube.com/watch?v=..." />
+        </div>
+        <div class="field">
+          <label class="field-label">ใบงาน / เอกสาร PDF (ไม่บังคับ)</label>
+          <input class="input" name="worksheet_url" value="${esc(item?.worksheet_url || '')}" placeholder="ลิงก์ Google Drive / PDF / Liveworksheets" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label">แบบทดสอบ / ควิซทบทวน (Google Forms · Quizizz · Kahoot · ไม่บังคับ)</label>
+        <input class="input" name="quiz_url" value="${esc(item?.quiz_url || '')}" placeholder="https://forms.gle/... หรือ quizizz.com/..." />
       </div>
 
       <div class="field">
@@ -2170,12 +2565,12 @@ function openLessonFormModal(item) {
         </div>
       </div>
 
-      <div class="field"><label class="field-label">คำอธิบายย่อ</label><input class="input" name="summary" value="${esc(item?.summary || '')}" /></div>
-      <div class="field"><label class="field-label">รายละเอียดเนื้อหา</label><textarea class="input" name="content" style="min-height:115px;">${esc(item?.content || '')}</textarea></div>
+      <div class="field"><label class="field-label">คำอธิบายย่อ (ไม่บังคับ)</label><input class="input" name="summary" value="${esc(item?.summary || '')}" /></div>
+      <div class="field"><label class="field-label">รายละเอียดเพิ่มเติม (ไม่บังคับ)</label><textarea class="input" name="content" style="min-height:90px;">${esc(item?.content || '')}</textarea></div>
 
       <div class="grid-2">
-        <div class="field"><label class="field-label">ลิงก์เอกสาร / ใบงานเพิ่มเติม</label><input class="input" name="resource_url" value="${esc(item?.resource_url || '')}" placeholder="https://..." /></div>
-        <div class="field"><label class="field-label">ข้อความปุ่มเปิดเอกสาร</label><input class="input" name="resource_label" value="${esc(item?.resource_label || 'เปิดเอกสาร / ลิงก์เพิ่มเติม')}" /></div>
+        <div class="field"><label class="field-label">ลิงก์อ้างอิงเพิ่มเติม (ไม่บังคับ)</label><input class="input" name="resource_url" value="${esc(item?.resource_url || '')}" placeholder="https://..." /></div>
+        <div class="field"><label class="field-label">ข้อความปุ่มลิงก์เพิ่มเติม</label><input class="input" name="resource_label" value="${esc(item?.resource_label || 'เปิดเอกสาร / ลิงก์เพิ่มเติม')}" /></div>
       </div>
 
       <div class="row-wrap" style="gap:18px;margin-top:4px;">
@@ -2185,7 +2580,7 @@ function openLessonFormModal(item) {
 
       <div class="row" style="justify-content:flex-end;margin-top:8px;">
         <button type="button" class="btn" data-close-modal>ยกเลิก</button>
-        <button type="submit" class="btn primary">${isEdit ? 'บันทึกการแก้ไข' : 'เพิ่มเนื้อหา'}</button>
+        <button type="submit" class="btn primary">${isEdit ? 'บันทึกการแก้ไข (ติดป้าย NEW)' : 'เพิ่มเนื้อหา'}</button>
       </div>
     </form>
   `, {
@@ -2217,20 +2612,158 @@ function openLessonFormModal(item) {
           content: String(fd.get('content') || '').trim(),
           image_url: sanitizeUrl(fd.get('image_url'), ''),
           slide_url: sanitizeUrl(fd.get('slide_url'), ''),
+          video_url: sanitizeUrl(fd.get('video_url'), ''),
+          worksheet_url: sanitizeUrl(fd.get('worksheet_url'), ''),
+          quiz_url: sanitizeUrl(fd.get('quiz_url'), ''),
           resource_url: sanitizeUrl(fd.get('resource_url'), ''),
           resource_label: String(fd.get('resource_label') || 'เปิดเอกสาร / ลิงก์เพิ่มเติม').trim(),
           duration: String(fd.get('duration') || '').trim(),
           is_pinned: fd.get('is_pinned') === 'on',
           is_published: fd.get('is_published') === 'on',
           created_at: item?.created_at || Date.now(),
+          updated_at: Date.now(),
         };
         if (isEdit) state.data.lessons = state.data.lessons.map((x) => (x.id === rec.id ? rec : x));
         else state.data.lessons.unshift(rec);
         saveLocal();
         closeModal();
-        toast(isEdit ? 'บันทึกเนื้อหาแล้ว' : 'เพิ่มเนื้อหาใหม่เรียบร้อยแล้ว');
+        toast(isEdit ? 'บันทึกเนื้อหาและติดป้าย NEW แล้ว' : 'เพิ่มเนื้อหาใหม่เรียบร้อยแล้ว');
         render();
         await gasPost('upsertLesson', rec);
+      });
+    },
+  });
+}
+
+/* 3.5 Admin Schedules (Deadlines & Exam Countdowns) */
+function renderAdminSchedules(el) {
+  const list = [...(state.data.schedules || [])]
+    .map((sc) => ({ ...sc, _meta: getScheduleMeta(sc.due_date) }))
+    .sort((a, b) => a._meta.daysLeft - b._meta.daysLeft);
+
+  el.innerHTML = `
+    <div class="stack-sm">
+      <div class="row-between">
+        <div>
+          <h3>จัดการกำหนดการส่งงานและวันสอบ</h3>
+          <p class="muted sm">ระบบจะคำนวณวันนับถอยหลัง ("วันนี้" / "พรุ่งนี้" / "อีก X วัน") แสดงบนหน้าแรกให้อัตโนมัติ</p>
+        </div>
+        <button type="button" class="btn primary" id="btn-add-sc">${ic('plus', 'ic-sm')} เพิ่มกำหนดการ</button>
+      </div>
+      ${list.length ? list.map((sc) => {
+        const c = getCourseById(sc.course_id);
+        return `
+          <div class="st-row">
+            <div class="sched-date">
+              <span class="day num">${esc(sc._meta.day)}</span>
+              <span class="mon">${esc(sc._meta.mon)}</span>
+            </div>
+            <div class="flex1">
+              <div class="row-wrap" style="gap:6px;margin-bottom:4px;">
+                <span class="countdown-pill ${sc._meta.cls}">${esc(sc._meta.label)}</span>
+                <span class="badge">${esc(sc.category || 'ส่งงาน')}</span>
+                ${c ? `<span class="badge pri">${esc(c.title)}</span>` : ''}
+                ${sc.is_active === false ? `<span class="badge">ซ่อนอยู่</span>` : ''}
+              </div>
+              <div style="font-weight:700;color:var(--ink);">${esc(sc.title)}</div>
+              ${sc.note ? `<div class="muted sm" style="margin-top:2px;">${esc(sc.note)}</div>` : ''}
+            </div>
+            <div class="row" style="gap:6px;">
+              <button type="button" class="btn sm" data-edit-sc="${esc(sc.id)}">${ic('edit', 'ic-sm')} แก้ไข</button>
+              <button type="button" class="btn sm danger" data-del-sc="${esc(sc.id)}">${ic('trash', 'ic-sm')}</button>
+            </div>
+          </div>
+        `;
+      }).join('') : `<div class="empty-box">ยังไม่มีกำหนดการ กด "+ เพิ่มกำหนดการ" เพื่อตั้งวันส่งงานหรือวันสอบ</div>`}
+    </div>
+  `;
+
+  el.querySelector('#btn-add-sc').addEventListener('click', () => openScheduleFormModal(null));
+  el.querySelectorAll('[data-edit-sc]').forEach((b) => b.addEventListener('click', () => {
+    const found = (state.data.schedules || []).find((x) => x.id === b.dataset.editSc);
+    if (found) openScheduleFormModal(found);
+  }));
+  el.querySelectorAll('[data-del-sc]').forEach((b) => b.addEventListener('click', async () => {
+    if (!confirm('ยืนยันการลบกำหนดการนี้?')) return;
+    const id = b.dataset.delSc;
+    state.data.schedules = (state.data.schedules || []).filter((x) => x.id !== id);
+    saveLocal();
+    toast('ลบกำหนดการแล้ว');
+    render();
+    await gasPost('deleteSchedule', { id });
+  }));
+}
+
+function openScheduleFormModal(item) {
+  const isEdit = Boolean(item);
+  openModal(isEdit ? 'แก้ไขกำหนดการ' : 'เพิ่มกำหนดการส่งงาน / วันสอบ', `
+    <form id="sc-form" class="stack-sm">
+      <div class="field">
+        <label class="field-label">หัวข้อกำหนดการ *</label>
+        <input class="input" name="title" required value="${esc(item?.title || '')}" placeholder="เช่น สอบเก็บคะแนนหน่วยที่ 1 หรือ ส่งใบงานประชาธิปไตย" />
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label class="field-label">วันที่ครบกำหนด *</label>
+          <input class="input" type="date" name="due_date" required value="${esc(item?.due_date || isoDateOffset(7))}" />
+        </div>
+        <div class="field">
+          <label class="field-label">ประเภท</label>
+          <select class="input" name="category">
+            ${SCHEDULE_CATS.map((cat) => `<option value="${esc(cat)}" ${(item?.category || 'ส่งงาน') === cat ? 'selected' : ''}>${esc(cat)}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label class="field-label">รายวิชาที่เกี่ยวข้อง</label>
+          <select class="input" name="course_id">
+            <option value="">-- ทุกรายวิชา --</option>
+            ${state.data.courses.map((c) => `<option value="${esc(c.id)}" ${String(item?.course_id) === String(c.id) ? 'selected' : ''}>${esc(c.title)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label">ลิงก์ที่เกี่ยวข้อง (ไม่บังคับ)</label>
+          <input class="input" name="link_url" value="${esc(item?.link_url || '')}" placeholder="#lessons?course=cs_civic หรือ https://..." />
+        </div>
+      </div>
+      <div class="field">
+        <label class="field-label">หมายเหตุสั้น ๆ</label>
+        <textarea class="input" name="note" style="min-height:74px;" placeholder="รายละเอียดเพิ่มเติม เช่น แนวข้อสอบ หรือช่องทางส่งงาน">${esc(item?.note || '')}</textarea>
+      </div>
+      <label class="switch">
+        <input type="checkbox" name="is_active" ${item ? (item.is_active !== false ? 'checked' : '') : 'checked'} />
+        <span class="switch-ui"></span>แสดงบนหน้าแรก
+      </label>
+      <div class="row" style="justify-content:flex-end;margin-top:8px;">
+        <button type="button" class="btn" data-close-modal>ยกเลิก</button>
+        <button type="submit" class="btn primary">${isEdit ? 'บันทึกการแก้ไข' : 'เพิ่มกำหนดการ'}</button>
+      </div>
+    </form>
+  `, {
+    onMount: (m) => {
+      m.querySelector('#sc-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const rec = {
+          id: item?.id || uid('sc'),
+          title: String(fd.get('title') || '').trim(),
+          course_id: String(fd.get('course_id') || ''),
+          due_date: String(fd.get('due_date') || '').trim(),
+          category: String(fd.get('category') || 'ส่งงาน').trim(),
+          note: String(fd.get('note') || '').trim(),
+          link_url: sanitizeUrl(fd.get('link_url'), ''),
+          is_active: fd.get('is_active') === 'on',
+          created_at: item?.created_at || Date.now(),
+        };
+        if (!Array.isArray(state.data.schedules)) state.data.schedules = [];
+        if (isEdit) state.data.schedules = state.data.schedules.map((x) => (x.id === rec.id ? rec : x));
+        else state.data.schedules.push(rec);
+        saveLocal();
+        closeModal();
+        toast(isEdit ? 'บันทึกกำหนดการแล้ว' : 'เพิ่มกำหนดการใหม่แล้ว');
+        render();
+        await gasPost('upsertSchedule', rec);
       });
     },
   });
@@ -2332,8 +2865,8 @@ function renderAdminSettings(el) {
       <div class="card card-pad stack-sm" style="border-color:rgba(68,131,163,.25);">
         <div class="row-between">
           <div>
-            <h3 style="display:flex;align-items:center;gap:8px;">${ic('sheet')} เชื่อมต่อ Google Sheets (Apps Script v2)</h3>
-            <p class="muted sm">ซิงก์รูปแบนเนอร์ รายวิชา เนื้อหา สไลด์ และปักหมุดแบบเรียลไทม์ทุกเครื่องผ่าน Google Sheets ฟรี 100%</p>
+            <h3 style="display:flex;align-items:center;gap:8px;">${ic('sheet')} เชื่อมต่อ Google Sheets (Apps Script v3)</h3>
+            <p class="muted sm">ซิงก์รูปแบนเนอร์ รายวิชา เนื้อหา สไลด์ วิดีโอ ใบงาน แบบทดสอบ และกำหนดการสอบแบบเรียลไทม์ทุกเครื่อง ฟรี 100%</p>
           </div>
           <span class="badge ${state.gasUrl ? 'ok' : 'warn'}">${state.gasUrl ? 'ตั้งค่า URL แล้ว' : 'ยังไม่เชื่อมต่อ'}</span>
         </div>
@@ -2347,17 +2880,17 @@ function renderAdminSettings(el) {
         </div>
 
         <div class="row-wrap" style="gap:8px;">
-          <button type="button" class="btn sm soft" id="btn-copy-gas">${ic('copy', 'ic-sm')} คัดลอกโค้ด Apps Script v2</button>
+          <button type="button" class="btn sm soft" id="btn-copy-gas">${ic('copy', 'ic-sm')} คัดลอกโค้ด Apps Script v3</button>
           <button type="button" class="btn sm" id="btn-sync-gas" ${state.gasUrl ? '' : 'disabled'}>${ic('refresh', 'ic-sm')} ซิงก์ข้อมูลทันที</button>
           <button type="button" class="btn sm" id="btn-qr-adm">${ic('qr', 'ic-sm')} QR ลิงก์เว็บพร้อมเชื่อมต่อ</button>
         </div>
 
         <div style="background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:13px 15px;font-size:13px;color:var(--ink-2);line-height:1.65;">
-          <b>วิธีติดตั้ง Google Apps Script (ทำครั้งเดียว 2 นาที):</b><br/>
-          1. กดปุ่ม <b>คัดลอกโค้ด Apps Script v2</b> ด้านบน<br/>
+          <b>วิธีติดตั้ง Google Apps Script v3 (ทำครั้งเดียว 2 นาที):</b><br/>
+          1. กดปุ่ม <b>คัดลอกโค้ด Apps Script v3</b> ด้านบน<br/>
           2. เปิด Google Sheet ใหม่ → เมนู <b>ส่วนขยาย (Extensions) → Apps Script</b> → ลบโค้ดเดิมแล้ววางลงไป กดบันทึก<br/>
           3. กด <b>ทำให้ใช้งานได้ (Deploy) → รายการใหม่ (New deployment) → เว็บแอป (Web app)</b><br/>
-          4. ตั้งค่า Execute as: <b>ฉัน (Me)</b> และ Who has access: <b>ทุกคน (Anyone)</b> → กด Deploy แล้วคัดลอก URL (<code>/exec</code>) มาวางด้านบนครับ
+          4. ตั้งค่า Execute as: <b>ฉัน (Me)</b> และ Who has access: <b>ทุกคน (Anyone)</b> → กด Deploy แล้วคัดลอก URL (<code>/exec</code>) มาวางด้านบน หรือส่ง URL มาให้ฝังถาวรใน <code>DEFAULT_GAS_URL</code> เพื่อให้เครื่องนักเรียนทุกคนซิงก์อัตโนมัติครับ
         </div>
       </div>
 
@@ -2442,12 +2975,12 @@ function renderAdminSettings(el) {
     else { setSyncUi('local', 'โหมดเครื่องนี้'); toast('ยกเลิกการเชื่อมต่อ Google Sheets แล้ว'); render(); }
   });
   el.querySelector('#btn-sync-gas')?.addEventListener('click', () => syncFromGas(false));
-  el.querySelector('#btn-qr-adm')?.addEventListener('click', openQrModal);
+  el.querySelector('#btn-qr-adm')?.addEventListener('click', () => openQrModal());
   el.querySelector('#btn-copy-gas').addEventListener('click', async () => {
     try {
       const code = await (await fetch('./apps-script/Code.gs')).text();
       await navigator.clipboard.writeText(code);
-      toast('คัดลอกโค้ด Apps Script v2 เรียบร้อยแล้ว!');
+      toast('คัดลอกโค้ด Apps Script v3 เรียบร้อยแล้ว!');
     } catch {
       toast('กรุณาเปิดไฟล์ apps-script/Code.gs จาก GitHub เพื่อคัดลอกโค้ด', 'err');
     }
@@ -2497,6 +3030,7 @@ function renderAdminSettings(el) {
     try {
       const parsed = JSON.parse(await f.text());
       if (!parsed.settings || !Array.isArray(parsed.banners)) throw new Error('รูปแบบไฟล์ไม่ถูกต้อง');
+      if (!Array.isArray(parsed.schedules)) parsed.schedules = [];
       state.data = parsed;
       saveLocal();
       applyPalette();
@@ -2599,21 +3133,35 @@ window.addEventListener('hashchange', () => {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 });
 window.addEventListener('resize', () => requestAnimationFrame(positionNavSlider));
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  state.deferredInstallPrompt = e;
+  if (state.data) render();
+});
 
 async function init() {
+  loadUiPrefs();
+
   const params = new URLSearchParams(window.location.search);
   const apiParam = (params.get('api') || '').trim();
   if (apiParam && /^https:\/\/script\.google\.com\//i.test(apiParam)) {
     localStorage.setItem(GAS_URL_KEY, apiParam);
   }
-  state.gasUrl = (localStorage.getItem(GAS_URL_KEY) || '').trim();
+  state.gasUrl = (localStorage.getItem(GAS_URL_KEY) || DEFAULT_GAS_URL || '').trim();
 
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
     if (saved && saved.settings && Array.isArray(saved.banners)) {
+      if (!Array.isArray(saved.schedules)) saved.schedules = [];
       state.data = saved;
     } else {
-      state.data = await createDefaultData();
+      const defaults = await createDefaultData();
+      const prev = JSON.parse(localStorage.getItem(PREV_STORAGE_KEY) || 'null');
+      if (prev && prev.settings && Array.isArray(prev.banners)) {
+        state.data = { ...defaults, ...prev, schedules: Array.isArray(prev.schedules) ? prev.schedules : defaults.schedules };
+      } else {
+        state.data = defaults;
+      }
       saveLocal();
     }
   } catch {
@@ -2622,9 +3170,13 @@ async function init() {
   }
 
   loadSession();
-  applyPalette();
+  applyUiPrefs();
   parseHash();
   render();
+
+  if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
 
   if (state.gasUrl) {
     syncFromGas(true);
