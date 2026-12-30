@@ -37,19 +37,21 @@ const SCHEDULE_CATS = ['ส่งงาน', 'สอบเก็บคะแน�
 const KINETIC_HERO_PRESETS = {
   civic: {
     theme: 'civic',
+    num: '01',
     bg: 'assets/banners/bg-civic.jpg?v=1',
     portrait: 'assets/banners/cutout-civic.png?v=3',
-    ghost: 'CIVIC',
-    genzTag: 'CIVIC · GEN Z',
-    eyebrow: '01 · ห้องเรียนสังคมศึกษา',
+    eyebrow: 'รายวิชา 01 · กลุ่มสาระการเรียนรู้สังคมศึกษา',
     motto: 'พลเมืองยุคใหม่ ใส่ใจประชาธิปไตย',
     tricolor: true,
     subtitle: 'เรียนรู้สิทธิ เสรีภาพ วิถีประชาธิปไตย ความปรองดองสมานฉันท์ และวินัยในตนเอง',
     courseId: 'cs_civic',
     reels: [
-      { img: 'assets/banners/reel-civic-1.jpg?v=1', caption: 'วิถีประชาธิปไตย', sub: 'อนุสาวรีย์ประชาธิปไตย', lessonId: 'ls_democracy' },
-      { img: 'assets/banners/reel-civic-2.jpg?v=1', caption: 'สิทธิและรัฐธรรมนูญ', sub: 'พระที่นั่งอนันตสมาคม', lessonId: 'ls_harmony' },
-      { img: 'assets/banners/reel-civic-3.jpg?v=1', caption: 'ความสมานฉันท์และวินัย', sub: 'วัฒนธรรมพลเมืองไทย', lessonId: 'ls_discipline' },
+      { img: 'assets/banners/reel-civic-1.jpg?v=1', place: 'อนุสาวรีย์ประชาธิปไตย · กรุงเทพมหานคร', lessonId: 'ls_democracy' },
+      { img: 'assets/banners/bg-civic.jpg?v=1', place: 'สัปปายะสภาสถาน · อาคารรัฐสภาไทย', lessonId: 'ls_democracy' },
+      { img: 'assets/banners/reel-civic-2.jpg?v=1', place: 'พระที่นั่งอนันตสมาคม · รัฐธรรมนูญไทย', lessonId: 'ls_harmony' },
+      { img: 'assets/banners/reel-civic-4.jpg?v=1', place: 'สะพานพระราม 8 · แม่น้ำเจ้าพระยา', lessonId: 'ls_harmony' },
+      { img: 'assets/banners/reel-civic-3.jpg?v=1', place: 'วัดพระศรีรัตนศาสดาราม · วัฒนธรรมไทย', lessonId: 'ls_discipline' },
+      { img: 'assets/banners/reel-civic-5.jpg?v=1', place: 'วัดอรุณราชวราราม · มรดกแห่งเจ้าพระยา', lessonId: 'ls_discipline' },
     ],
     topics: [
       { id: 'ls_democracy', label: 'ประชาธิปไตย', img: 'assets/banners/lesson-democracy.jpg?v=4' },
@@ -59,19 +61,21 @@ const KINETIC_HERO_PRESETS = {
   },
   social: {
     theme: 'social',
+    num: '02',
     bg: 'assets/banners/bg-social.jpg?v=1',
     portrait: 'assets/banners/cutout-social.png?v=2',
-    ghost: 'SOCIAL',
-    genzTag: 'SOCIAL · VIBE',
-    eyebrow: '02 · ห้องเรียนสังคมศึกษา',
+    eyebrow: 'รายวิชา 02 · กลุ่มสาระการเรียนรู้สังคมศึกษา',
     motto: 'เข้าใจโลก เศรษฐกิจ และสิ่งแวดล้อม',
     tricolor: false,
     subtitle: 'เข้าใจระบบเศรษฐกิจ ทรัพยากร ภูมิศาสตร์ และสิ่งแวดล้อมของไทยและโลก',
     courseId: 'cs_social',
     reels: [
-      { img: 'assets/banners/reel-social-1.jpg?v=1', caption: 'ระบบเศรษฐกิจไทย', sub: 'การพัฒนาและการเงิน', lessonId: 'ls_economics' },
-      { img: 'assets/banners/reel-social-2.jpg?v=1', caption: 'ทรัพยากรและธรรมชาติ', sub: 'อุทยานแห่งชาติดอยอินทนนท์', lessonId: 'ls_geography' },
-      { img: 'assets/banners/reel-social-3.jpg?v=1', caption: 'ภูมิศาสตร์กายภาพ', sub: 'อ่าวพังงา ประเทศไทย', lessonId: 'ls_geography' },
+      { img: 'assets/banners/bg-social.jpg?v=1', place: 'เขื่อนเชี่ยวหลาน · อุทยานแห่งชาติเขาสก', lessonId: 'ls_geography' },
+      { img: 'assets/banners/reel-social-1.jpg?v=1', place: 'ศูนย์กลางเศรษฐกิจมหานคร · กรุงเทพฯ', lessonId: 'ls_economics' },
+      { img: 'assets/banners/reel-social-4.jpg?v=1', place: 'ตลาดน้ำดำเนินสะดวก · เศรษฐกิจชุมชน', lessonId: 'ls_economics' },
+      { img: 'assets/banners/reel-social-2.jpg?v=1', place: 'อุทยานแห่งชาติดอยอินทนนท์ · เชียงใหม่', lessonId: 'ls_geography' },
+      { img: 'assets/banners/reel-social-5.jpg?v=1', place: 'น้ำตกเหวสุวัต · อุทยานแห่งชาติเขาใหญ่', lessonId: 'ls_geography' },
+      { img: 'assets/banners/reel-social-3.jpg?v=1', place: 'อ่าวพังงา · ภูมิศาสตร์ชายฝั่งไทย', lessonId: 'ls_geography' },
     ],
     topics: [
       { id: 'ls_economics', label: 'เศรษฐศาสตร์', img: 'assets/banners/lesson-economics.jpg?v=4' },
@@ -80,19 +84,21 @@ const KINETIC_HERO_PRESETS = {
   },
   history: {
     theme: 'history',
+    num: '03',
     bg: 'assets/banners/bg-history.jpg?v=1',
     portrait: 'assets/banners/cutout-history.png?v=2',
-    ghost: 'HISTORY',
-    genzTag: 'HISTORY · ERA',
-    eyebrow: '03 · ห้องเรียนสังคมศึกษา',
+    eyebrow: 'รายวิชา 03 · กลุ่มสาระการเรียนรู้สังคมศึกษา',
     motto: 'เรียนรู้อดีต เชื่อมโยงโลกปัจจุบัน',
     tricolor: false,
     subtitle: 'ย้อนรอยจุดเปลี่ยนอารยธรรมสำคัญของโลก เชื่อมโยงสู่คริสต์ศตวรรษที่ 21',
     courseId: 'cs_history',
     reels: [
-      { img: 'assets/banners/reel-history-1.jpg?v=1', caption: 'มรดกอารยธรรมไทย', sub: 'วัดไชยวัฒนาราม อยุธยา', lessonId: 'ls_hist_world' },
-      { img: 'assets/banners/reel-history-2.jpg?v=1', caption: 'เหตุการณ์สำคัญของโลก', sub: 'อารยธรรมตะวันตกและโลก', lessonId: 'ls_hist_world' },
-      { img: 'assets/banners/reel-history-3.jpg?v=1', caption: 'โลกในคริสต์ศตวรรษที่ 21', sub: 'เทคโนโลยีและยุคสมัยใหม่', lessonId: 'ls_hist_21c' },
+      { img: 'assets/banners/bg-history.jpg?v=1', place: 'วัดมหาธาตุ · อุทยานประวัติศาสตร์สุโขทัย', lessonId: 'ls_hist_world' },
+      { img: 'assets/banners/reel-history-1.jpg?v=1', place: 'วัดไชยวัฒนาราม · พระนครศรีอยุธยา', lessonId: 'ls_hist_world' },
+      { img: 'assets/banners/reel-history-5.jpg?v=1', place: 'ปราสาทหินพนมรุ้ง · บุรีรัมย์', lessonId: 'ls_hist_world' },
+      { img: 'assets/banners/reel-history-4.jpg?v=1', place: 'มหาพีระมิดแห่งกิซา · อารยธรรมอียิปต์โบราณ', lessonId: 'ls_hist_world' },
+      { img: 'assets/banners/reel-history-2.jpg?v=1', place: 'โคลอสเซียม · อารยธรรมโรมัน', lessonId: 'ls_hist_world' },
+      { img: 'assets/banners/reel-history-3.jpg?v=1', place: 'สถานีอวกาศนานาชาติ · โลกศตวรรษที่ 21', lessonId: 'ls_hist_21c' },
     ],
     topics: [
       { id: 'ls_hist_world', label: 'เหตุการณ์สำคัญของโลก', img: 'assets/banners/lesson-history-events.jpg?v=4' },
@@ -1052,7 +1058,7 @@ function renderHome(root) {
       ` : ''}
 
       <!-- 1. AUTO-SLIDING HERO CLICKABLE BANNER CAROUSEL -->
-      <section class="hero-stage" id="hero-stage" style="--slide-ms:8500ms;" aria-label="แบนเนอร์ประชาสัมพันธ์">
+      <section class="hero-stage" id="hero-stage" style="--slide-ms:10500ms;" aria-label="แบนเนอร์ประชาสัมพันธ์">
         ${banners.length ? (() => {
           const curBanner = banners[state.slideIndex] || banners[0];
           const resolveKineticPreset = (b) => {
@@ -1074,26 +1080,54 @@ function renderHome(root) {
                   const kp = resolveKineticPreset(b);
                   if (kp) {
                     const reels = kp.reels || [];
-                    const firstReel = reels[0] || { caption: b.title, sub: '', lessonId: '' };
+                    const firstReel = reels[0] || { place: '', lessonId: '' };
                     return `
-                      <div class="hero-slide khero ${idx === state.slideIndex ? 'active' : ''}"
+                      <div class="hero-slide khero khero-reel ${idx === state.slideIndex ? 'active' : ''}"
                            data-ktheme="${esc(kp.theme)}"
                            data-slide-idx="${idx}"
+                           data-reel-box="${idx}"
+                           data-reel-idx="0"
+                           data-reel-lesson="${esc(firstReel.lessonId || '')}"
                            data-link="${esc(b.link_url || '#courses')}"
                            data-new-tab="${b.open_new_tab ? '1' : '0'}"
                            role="link" tabindex="${idx === state.slideIndex ? '0' : '-1'}">
-                        <div class="khero-left-glow" aria-hidden="true">
-                          <span class="khero-lg-orb g1"></span>
-                          <span class="khero-lg-orb g2"></span>
+
+                        <!-- Full-Bleed Right Multi-Scene Moving Documentary Stage -->
+                        <div class="khero-clip-bg" aria-hidden="true">
+                          ${reels.map((r, rIdx) => `
+                            <div class="khero-reel-scene ${rIdx === 0 ? 'active' : ''}" data-scene-idx="${rIdx}" data-scene-place="${esc(r.place || '')}" data-scene-lesson="${esc(r.lessonId || '')}">
+                              <img src="${esc(r.img)}" alt="" loading="${rIdx < 2 ? 'eager' : 'lazy'}" />
+                            </div>
+                          `).join('')}
+                          <div class="khero-clip-vignette"></div>
                         </div>
 
+                        <!-- Signature Course-Banner Deep Color Panel + Diagonal Gold-Trimmed Slash -->
+                        <div class="khero-slash-panel" aria-hidden="true">
+                          <span class="khero-slash-ribbon"></span>
+                          <span class="khero-slash-line"></span>
+                          <span class="khero-big-num num">${esc(kp.num || `0${idx + 1}`)}</span>
+                        </div>
+
+                        <!-- Architectural Hairline Gold Frame + L-Corner Brackets (Matching Course Banners) -->
+                        <div class="khero-frame" aria-hidden="true">
+                          <span class="khero-corner tl"></span>
+                          <span class="khero-corner br"></span>
+                        </div>
+
+                        <!-- Left Editorial Typography & Controls -->
                         <div class="khero-copy">
-                          <div class="khero-eyebrow khero-stagger d1">
-                            <span class="khero-dot" aria-hidden="true"></span>
-                            <span>${esc(kp.eyebrow)}</span>
+                          <div class="khero-eyebrow-row khero-stagger d1">
+                            <span class="khero-eyebrow">
+                              <span class="khero-dot" aria-hidden="true"></span>
+                              <span>${esc(kp.eyebrow)}</span>
+                            </span>
+                            ${kp.tricolor ? '<span class="khero-tricolor" aria-hidden="true"><i></i><i></i><i></i></span>' : ''}
                           </div>
 
                           <h1 class="khero-title khero-stagger d2">${formatDecorTitle(b.title)}</h1>
+
+                          <div class="khero-gold-rule khero-stagger d2" aria-hidden="true"></div>
 
                           ${kp.motto ? `<div class="khero-script khero-stagger d2"><span class="khero-script-orn" aria-hidden="true">✦</span><span>${esc(kp.motto)}</span></div>` : ''}
 
@@ -1102,7 +1136,7 @@ function renderHome(root) {
                           <div class="khero-topics khero-stagger d3">
                             ${kp.topics.map((t) => `
                               <button type="button" class="khero-topic-chip" data-hero-lesson="${esc(t.id)}" title="เปิดหัวข้อ ${esc(t.label)}">
-                                <img src="${esc(t.img)}" alt="" loading="lazy" />
+                                <img src="${esc(t.img)}" alt="" loading="eager" />
                                 <span>${esc(t.label)}</span>
                               </button>
                             `).join('')}
@@ -1116,66 +1150,22 @@ function renderHome(root) {
                           </div>
                         </div>
 
-                        <div class="khero-stage-media khero-reel khero-stagger d3"
-                             data-reel-box="${idx}"
-                             data-reel-idx="0"
-                             data-reel-lesson="${esc(firstReel.lessonId || '')}"
-                             role="button"
-                             tabindex="0"
-                             title="คลิกเพื่อเปิดเนื้อหาจากคลิปนี้">
-                          <div class="khero-clip-bg" aria-hidden="true">
-                            ${reels.map((r, rIdx) => `
-                              <div class="khero-reel-scene ${rIdx === 0 ? 'active' : ''}" data-scene-idx="${rIdx}" data-scene-cap="${esc(r.caption)}" data-scene-sub="${esc(r.sub || '')}" data-scene-lesson="${esc(r.lessonId || '')}">
-                                <img src="${esc(r.img)}" alt="${esc(r.caption)}" loading="${rIdx === 0 ? 'eager' : 'lazy'}" />
-                              </div>
-                            `).join('')}
-                          </div>
-
-                          <div class="khero-stage-fx" aria-hidden="true">
-                            <span class="khero-aura-glow g-main"></span>
-                            <span class="khero-aura-glow g-pop"></span>
-                            <span class="khero-halftone"></span>
-                            <span class="khero-reel-scrim"></span>
-                          </div>
-
-                          <div class="khero-genz-backdrop" aria-hidden="true">
-                            <span class="khero-ghost-word fill">${esc(kp.ghost || 'SOCIAL')}</span>
-                            <span class="khero-ghost-word stroke">${esc(kp.ghost || 'SOCIAL')}</span>
-                            <span class="khero-sparkle sp1">✦</span>
-                            <span class="khero-sparkle sp2">✦</span>
-                            <span class="khero-sparkle sp3">✧</span>
-                          </div>
-
-                          <div class="khero-portrait-wrap" aria-hidden="true">
+                        <!-- Right Studio Rim-Lit Teacher Portrait (Zero White Outline!) -->
+                        <div class="khero-portrait-stage" aria-hidden="true">
+                          <span class="khero-rim-halo"></span>
+                          <span class="khero-rim-halo secondary"></span>
+                          <div class="khero-portrait-wrap">
                             <img class="khero-portrait" src="${esc(kp.portrait)}" alt="${esc(s.teacher_name || 'คุณครูผู้สอน')}" loading="eager" />
                           </div>
-
-                          <div class="khero-reel-hud">
-                            <div class="khero-reel-hud-l">
-                              <span class="khero-reel-live">
-                                <span class="reel-eq" aria-hidden="true"><i></i><i></i><i></i></span>
-                                <span>คลิปเนื้อหา</span>
-                              </span>
-                              <span class="khero-reel-count num" data-reel-count>01/0${reels.length}</span>
-                            </div>
-                          </div>
-
-                          ${reels.length ? `
-                            <div class="khero-reel-foot">
-                              <span class="khero-genz-sticker" aria-hidden="true">✦ ${esc(kp.genzTag || 'GEN Z')}</span>
-                              <div class="khero-reel-foot-top">
-                                <div class="khero-reel-cap" data-reel-cap>${esc(firstReel.caption)}</div>
-                                <span class="khero-reel-open" aria-hidden="true">เปิดสไลด์ ↗</span>
-                              </div>
-                              <div class="khero-reel-sub" data-reel-sub>${esc(firstReel.sub || '')}</div>
-                              <div class="khero-reel-bars" aria-hidden="true">
-                                ${reels.map((_, rIdx) => `
-                                  <span class="khero-reel-bar ${rIdx === 0 ? 'active' : ''}" data-reel-bar="${rIdx}"><i></i></span>
-                                `).join('')}
-                              </div>
-                            </div>
-                          ` : ''}
                         </div>
+
+                        <!-- Minimal Course-Banner Style Landmark Pill (No Count / No Meta Labels) -->
+                        ${firstReel.place ? `
+                          <button type="button" class="khero-place-pill" data-reel-place-btn title="คลิกเพื่อเปิดเนื้อหาที่เกี่ยวข้อง">
+                            <span class="khero-place-dot" aria-hidden="true"></span>
+                            <span data-reel-place>${esc(firstReel.place)}</span>
+                          </button>
+                        ` : ''}
                       </div>
                     `;
                   }
@@ -1439,8 +1429,8 @@ function renderHome(root) {
   });
 
   // Always-Playing Horizontal Auto-Sliding Hero Carousel
-  const SLIDE_MS = 8500;
-  const REEL_MS = 3000;
+  const SLIDE_MS = 10500;
+  const REEL_MS = 2600;
   const stage = root.querySelector('#hero-stage');
   const track = root.querySelector('#hero-track');
 
@@ -1452,25 +1442,8 @@ function renderHome(root) {
     box.dataset.reelIdx = String(next);
     const activeScene = scenes[next];
     scenes.forEach((sc, i) => sc.classList.toggle('active', i === next));
-    box.querySelectorAll('[data-reel-bar]').forEach((bar, i) => {
-      const isAct = i === next;
-      bar.classList.toggle('active', isAct);
-      bar.classList.toggle('done', i < next);
-      const inner = bar.querySelector('i');
-      if (inner) {
-        inner.style.animation = 'none';
-        if (isAct) {
-          void inner.offsetWidth;
-          inner.style.animation = '';
-        }
-      }
-    });
-    const capEl = box.querySelector('[data-reel-cap]');
-    const subEl = box.querySelector('[data-reel-sub]');
-    const cntEl = box.querySelector('[data-reel-count]');
-    if (capEl) capEl.textContent = activeScene.dataset.sceneCap || '';
-    if (subEl) subEl.textContent = activeScene.dataset.sceneSub || '';
-    if (cntEl) cntEl.textContent = `0${next + 1}/0${scenes.length}`;
+    const placeEl = box.querySelector('[data-reel-place]');
+    if (placeEl) placeEl.textContent = activeScene.dataset.scenePlace || '';
     box.dataset.reelLesson = activeScene.dataset.sceneLesson || '';
   };
 
@@ -1480,7 +1453,7 @@ function renderHome(root) {
     if (!boxes.length) return;
     reelTimer = setInterval(() => {
       const activeSlide = stage?.querySelector('.hero-slide.khero.active');
-      const activeBox = activeSlide?.querySelector('.khero-reel');
+      const activeBox = activeSlide?.matches('.khero-reel') ? activeSlide : activeSlide?.querySelector('.khero-reel');
       if (activeBox) advanceReel(activeBox);
     }, REEL_MS);
   };
@@ -1495,7 +1468,7 @@ function renderHome(root) {
       el.classList.toggle('active', isAct);
       el.tabIndex = isAct ? 0 : -1;
       if (isAct) {
-        const box = el.querySelector('.khero-reel');
+        const box = el.matches('.khero-reel') ? el : el.querySelector('.khero-reel');
         if (box) advanceReel(box, 0);
       }
     });
@@ -1565,17 +1538,16 @@ function renderHome(root) {
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
   });
 
-  // Clicking the live subject motion clip opens that exact topic's lesson modal directly
-  root.querySelectorAll('.khero-reel').forEach((box) => {
-    const openReelLesson = (e) => {
+  // Clicking the minimal landmark pill opens that scene's lesson modal directly
+  root.querySelectorAll('[data-reel-place-btn]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
       e.stopPropagation();
-      const targetId = box.dataset.reelLesson;
+      const box = btn.closest('.khero-reel');
+      const targetId = box?.dataset.reelLesson;
       const found = (state.data.lessons || []).find((x) => String(x.id) === String(targetId));
       if (found) openLessonModal(found);
       else navigateLink('#lessons', false);
-    };
-    box.addEventListener('click', openReelLesson);
-    box.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openReelLesson(e); } });
+    });
   });
 
   // Interactive floating glass sub-topic chips inside kinetic hero slides
