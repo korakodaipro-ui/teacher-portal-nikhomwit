@@ -39,7 +39,7 @@ const KINETIC_HERO_PRESETS = {
     theme: 'civic',
     num: '01',
     bg: 'assets/banners/bg-civic.jpg?v=1',
-    portrait: 'assets/banners/cutout-civic.png?v=4',
+    portrait: 'assets/banners/cutout-civic.png?v=5',
     eyebrow: 'รายวิชา 01 · กลุ่มสาระการเรียนรู้สังคมศึกษา',
     motto: 'พลเมืองยุคใหม่ ใส่ใจประชาธิปไตย',
     tricolor: true,
@@ -63,7 +63,7 @@ const KINETIC_HERO_PRESETS = {
     theme: 'social',
     num: '02',
     bg: 'assets/banners/bg-social.jpg?v=1',
-    portrait: 'assets/banners/cutout-social.png?v=3',
+    portrait: 'assets/banners/cutout-social.png?v=4',
     eyebrow: 'รายวิชา 02 · กลุ่มสาระการเรียนรู้สังคมศึกษา',
     motto: 'เข้าใจโลก เศรษฐกิจ และสิ่งแวดล้อม',
     tricolor: false,
@@ -86,7 +86,7 @@ const KINETIC_HERO_PRESETS = {
     theme: 'history',
     num: '03',
     bg: 'assets/banners/bg-history.jpg?v=1',
-    portrait: 'assets/banners/cutout-history.png?v=3',
+    portrait: 'assets/banners/cutout-history.png?v=4',
     eyebrow: 'รายวิชา 03 · กลุ่มสาระการเรียนรู้สังคมศึกษา',
     motto: 'เรียนรู้อดีต เชื่อมโยงโลกปัจจุบัน',
     tricolor: false,
@@ -1058,7 +1058,7 @@ function renderHome(root) {
       ` : ''}
 
       <!-- 1. AUTO-SLIDING HERO CLICKABLE BANNER CAROUSEL -->
-      <section class="hero-stage" id="hero-stage" style="--slide-ms:9500ms;" aria-label="แบนเนอร์ประชาสัมพันธ์">
+      <section class="hero-stage" id="hero-stage" style="--slide-ms:10500ms;" aria-label="แบนเนอร์ประชาสัมพันธ์">
         ${banners.length ? (() => {
           const curBanner = banners[state.slideIndex] || banners[0];
           const resolveKineticPreset = (b) => {
@@ -1150,10 +1150,13 @@ function renderHome(root) {
                           </div>
                         </div>
 
-                        <!-- Right Studio Rim-Lit Teacher Portrait (Zero White Outline!) -->
+                        <!-- Right Studio Rim-Lit Teacher Portrait (100% Spotless Cutout — Zero White Outline!) -->
                         <div class="khero-portrait-stage" aria-hidden="true">
                           <span class="khero-rim-halo"></span>
                           <span class="khero-rim-halo secondary"></span>
+                          <span class="khero-mote m1"></span>
+                          <span class="khero-mote m2"></span>
+                          <span class="khero-mote m3"></span>
                           <div class="khero-portrait-wrap">
                             <img class="khero-portrait" src="${esc(kp.portrait)}" alt="${esc(s.teacher_name || 'คุณครูผู้สอน')}" loading="eager" />
                           </div>
@@ -1429,8 +1432,8 @@ function renderHome(root) {
   });
 
   // Always-Playing Horizontal Auto-Sliding Hero Carousel
-  const SLIDE_MS = 9500;
-  const REEL_MS = 1550;
+  const SLIDE_MS = 10500;
+  const REEL_MS = 1850;
   const stage = root.querySelector('#hero-stage');
   const track = root.querySelector('#hero-track');
 
@@ -1446,7 +1449,16 @@ function renderHome(root) {
       sc.classList.toggle('active', i === next);
     });
     const placeEl = box.querySelector('[data-reel-place]');
-    if (placeEl) placeEl.textContent = activeScene.dataset.scenePlace || '';
+    if (placeEl) {
+      const nextText = activeScene.dataset.scenePlace || '';
+      if (placeEl.textContent !== nextText) {
+        placeEl.style.opacity = '0';
+        requestAnimationFrame(() => {
+          placeEl.textContent = nextText;
+          placeEl.style.opacity = '1';
+        });
+      }
+    }
     box.dataset.reelLesson = activeScene.dataset.sceneLesson || '';
   };
 
