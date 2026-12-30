@@ -44,10 +44,6 @@ const KINETIC_HERO_PRESETS = {
     tricolor: true,
     subtitle: 'เรียนรู้สิทธิ เสรีภาพ วิถีประชาธิปไตย ความปรองดองสมานฉันท์ และวินัยในตนเอง',
     courseId: 'cs_civic',
-    floats: [
-      { slot: 'f1', img: 'assets/banners/float-civic-1.jpg?v=1' },
-      { slot: 'f3', img: 'assets/banners/float-civic-2.jpg?v=1' },
-    ],
     topics: [
       { id: 'ls_democracy', label: 'ประชาธิปไตย', img: 'assets/banners/lesson-democracy.jpg?v=4' },
       { id: 'ls_harmony', label: 'ความสมานฉันท์', img: 'assets/banners/lesson-harmony.jpg?v=4' },
@@ -63,10 +59,6 @@ const KINETIC_HERO_PRESETS = {
     tricolor: false,
     subtitle: 'เข้าใจระบบเศรษฐกิจ ทรัพยากร ภูมิศาสตร์ และสิ่งแวดล้อมของไทยและโลก',
     courseId: 'cs_social',
-    floats: [
-      { slot: 'f1', img: 'assets/banners/float-social-1.jpg?v=1' },
-      { slot: 'f3', img: 'assets/banners/float-social-2.jpg?v=1' },
-    ],
     topics: [
       { id: 'ls_economics', label: 'เศรษฐศาสตร์', img: 'assets/banners/lesson-economics.jpg?v=4' },
       { id: 'ls_geography', label: 'ภูมิศาสตร์', img: 'assets/banners/lesson-geography.jpg?v=4' },
@@ -81,10 +73,6 @@ const KINETIC_HERO_PRESETS = {
     tricolor: false,
     subtitle: 'ย้อนรอยจุดเปลี่ยนอารยธรรมสำคัญของโลก เชื่อมโยงสู่คริสต์ศตวรรษที่ 21',
     courseId: 'cs_history',
-    floats: [
-      { slot: 'f1', img: 'assets/banners/float-history-1.jpg?v=1' },
-      { slot: 'f3', img: 'assets/banners/float-history-2.jpg?v=1' },
-    ],
     topics: [
       { id: 'ls_hist_world', label: 'เหตุการณ์สำคัญของโลก', img: 'assets/banners/lesson-history-events.jpg?v=4' },
       { id: 'ls_hist_21c', label: 'คริสต์ศตวรรษที่ 21', img: 'assets/banners/lesson-history-21c.jpg?v=4' },
@@ -1107,16 +1095,6 @@ function renderHome(root) {
 
                         <div class="khero-portrait-wrap" aria-hidden="true">
                           <img class="khero-portrait" src="${esc(kp.portrait)}" alt="${esc(s.teacher_name || 'คุณครูผู้สอน')}" loading="${idx === 0 ? 'eager' : 'lazy'}" />
-                        </div>
-
-                        <div class="khero-floats" aria-hidden="true">
-                          ${(kp.floats || []).map((fl) => `
-                            <div class="khero-float-item ${esc(fl.slot)}">
-                              <div class="khero-float-photo">
-                                <img src="${esc(fl.img)}" alt="" loading="${idx === 0 ? 'eager' : 'lazy'}" />
-                              </div>
-                            </div>
-                          `).join('')}
                         </div>
 
                         <div class="khero-copy">

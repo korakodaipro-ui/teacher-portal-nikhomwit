@@ -2044,27 +2044,16 @@ html[data-mode="dark"] .chips button.on {
 }
 
 @media (max-width: 960px) {
-  .khero-float-item.f2 { display: none; }
-  .khero-float-item.f1 .khero-float-photo { width: 58px; height: 58px; }
-  .khero-float-item.f3 .khero-float-photo { width: 52px; height: 52px; }
+  .khero-float-item.f1 .khero-float-photo { width: 56px; height: 56px; }
+  .khero-float-item.f3 .khero-float-photo { width: 48px; height: 48px; }
 }
-@media (max-width: 680px) {
-  .khero-float-item.f1,
-  .khero-float-item.f2 { display: none; }
-  .khero-float-item.f3 {
-    right: 10px;
-    top: 10px;
-  }
-  .khero-float-item.f3 .khero-float-photo {
-    width: 44px;
-    height: 44px;
-    border-width: 2px;
-  }
-  .khero-mote.m1, .khero-mote.m3 { display: none; }
+@media (max-width: 768px) {
+  /* Hide floating hero photo medallions completely on mobile so nothing ever blocks the teacher or text */
+  .khero-floats { display: none !important; }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
-   AMBIENT FLOATING CRISP PEARL-WHITE BACKGROUND ORBS (SITE-WIDE DEPTH)
+   COOL AMBIENT BACKGROUND: LIQUID AURORA · TOPOGRAPHIC ATLAS · PEARL-WHITE ORBS
    ═══════════════════════════════════════════════════════════════════════ */
 #app {
   position: relative;
@@ -2077,6 +2066,78 @@ html[data-mode="dark"] .chips button.on {
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
+}
+
+/* Layer A: Soft 60fps Liquid Mist-Blue × Eucalyptus-Sage Aurora Silk */
+.bg-aurora {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(72px);
+  opacity: .72;
+  will-change: transform;
+}
+.bg-aurora.a1 {
+  width: 58vw; height: 58vw; max-width: 680px; max-height: 680px;
+  left: -14%; top: -18%;
+  background: radial-gradient(circle, rgba(132, 192, 222, .38) 0%, rgba(164, 212, 228, .12) 56%, transparent 76%);
+  animation: auroraGlideA 26s ease-in-out infinite;
+}
+.bg-aurora.a2 {
+  width: 54vw; height: 54vw; max-width: 640px; max-height: 640px;
+  right: -12%; top: 10%;
+  background: radial-gradient(circle, rgba(132, 198, 178, .36) 0%, rgba(168, 218, 200, .12) 56%, transparent 76%);
+  animation: auroraGlideB 30s ease-in-out -8s infinite;
+}
+.bg-aurora.a3 {
+  width: 52vw; height: 52vw; max-width: 620px; max-height: 620px;
+  left: 24%; bottom: -22%;
+  background: radial-gradient(circle, rgba(154, 196, 226, .30) 0%, rgba(152, 204, 188, .12) 58%, transparent 76%);
+  animation: auroraGlideC 34s ease-in-out -14s infinite;
+}
+
+html[data-mode="dark"] .bg-aurora.a1 {
+  background: radial-gradient(circle, rgba(74, 146, 184, .22) 0%, transparent 72%);
+}
+html[data-mode="dark"] .bg-aurora.a2 {
+  background: radial-gradient(circle, rgba(78, 162, 142, .20) 0%, transparent 72%);
+}
+html[data-mode="dark"] .bg-aurora.a3 {
+  background: radial-gradient(circle, rgba(84, 134, 176, .18) 0%, transparent 72%);
+}
+
+/* Layer B: Minimalist Scandinavian Topographic Atlas Contour Pattern (Social Studies Identity!) */
+.bg-topo {
+  position: absolute;
+  inset: -6%;
+  opacity: .72;
+  background-repeat: repeat;
+  background-size: 560px 560px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='560' height='560' viewBox='0 0 560 560' fill='none'%3E%3Cg stroke='%233d7894' stroke-opacity='.15' stroke-width='1.2'%3E%3Cpath d='M-40 96 C60 44, 156 144, 268 92 C376 42, 466 138, 600 84'/%3E%3Cpath d='M-40 132 C72 82, 162 182, 276 128 C388 76, 474 174, 600 120'/%3E%3Cpath d='M-40 172 C84 126, 172 222, 286 168 C398 118, 482 214, 600 162'/%3E%3Cpath d='M-40 388 C80 332, 184 428, 304 378 C416 332, 496 424, 600 374'/%3E%3Cpath d='M-40 426 C88 372, 192 468, 314 418 C424 372, 502 462, 600 412'/%3E%3Cpath d='M-40 468 C96 416, 200 508, 324 460 C434 414, 510 502, 600 456'/%3E%3Cellipse cx='146' cy='278' rx='98' ry='54' transform='rotate(-14 146 278)'/%3E%3Cellipse cx='146' cy='278' rx='66' ry='35' transform='rotate(-14 146 278)'/%3E%3Cellipse cx='146' cy='278' rx='34' ry='17' transform='rotate(-14 146 278)'/%3E%3Cellipse cx='438' cy='256' rx='88' ry='48' transform='rotate(16 438 256)'/%3E%3Cellipse cx='438' cy='256' rx='56' ry='29' transform='rotate(16 438 256)'/%3E%3Cellipse cx='438' cy='256' rx='26' ry='13' transform='rotate(16 438 256)'/%3E%3C/g%3E%3C/svg%3E");
+  animation: topoDrift 48s linear infinite;
+  will-change: transform;
+}
+
+html[data-mode="dark"] .bg-topo {
+  opacity: .68;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='560' height='560' viewBox='0 0 560 560' fill='none'%3E%3Cg stroke='%239ecbe0' stroke-opacity='.14' stroke-width='1.15'%3E%3Cpath d='M-40 96 C60 44, 156 144, 268 92 C376 42, 466 138, 600 84'/%3E%3Cpath d='M-40 132 C72 82, 162 182, 276 128 C388 76, 474 174, 600 120'/%3E%3Cpath d='M-40 172 C84 126, 172 222, 286 168 C398 118, 482 214, 600 162'/%3E%3Cpath d='M-40 388 C80 332, 184 428, 304 378 C416 332, 496 424, 600 374'/%3E%3Cpath d='M-40 426 C88 372, 192 468, 314 418 C424 372, 502 462, 600 412'/%3E%3Cpath d='M-40 468 C96 416, 200 508, 324 460 C434 414, 510 502, 600 456'/%3E%3Cellipse cx='146' cy='278' rx='98' ry='54' transform='rotate(-14 146 278)'/%3E%3Cellipse cx='146' cy='278' rx='66' ry='35' transform='rotate(-14 146 278)'/%3E%3Cellipse cx='146' cy='278' rx='34' ry='17' transform='rotate(-14 146 278)'/%3E%3Cellipse cx='438' cy='256' rx='88' ry='48' transform='rotate(16 438 256)'/%3E%3Cellipse cx='438' cy='256' rx='56' ry='29' transform='rotate(16 438 256)'/%3E%3Cellipse cx='438' cy='256' rx='26' ry='13' transform='rotate(16 438 256)'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+@keyframes auroraGlideA {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(7%, 6%, 0) scale(1.08); }
+}
+@keyframes auroraGlideB {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-8%, 7%, 0) scale(1.07); }
+}
+@keyframes auroraGlideC {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(6%, -7%, 0) scale(1.06); }
+}
+@keyframes topoDrift {
+  0% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(-24px, -18px, 0); }
+  100% { transform: translate3d(0, 0, 0); }
 }
 
 .bg-orb {
@@ -2153,6 +2214,8 @@ html[data-mode="dark"] .bg-orb {
 
 @media (prefers-reduced-motion: reduce) {
   .bg-orb,
+  .bg-aurora,
+  .bg-topo,
   .khero-float-photo,
   .khero-mote {
     animation: none !important;
