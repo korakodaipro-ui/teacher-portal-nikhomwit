@@ -1,10 +1,10 @@
 /* Teacher Portal PWA Service Worker — Smart Network-First Shell + Fast Banner Cache */
-const CACHE_NAME = 'tp-portal-pwa-v12';
+const CACHE_NAME = 'tp-portal-pwa-v13';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './style.css?v=21',
-  './app.js?v=25',
+  './style.css?v=22',
+  './app.js?v=26',
   './manifest.webmanifest',
   './icons/icon.svg',
   './lib/qrcode.mjs',

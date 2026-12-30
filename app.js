@@ -40,6 +40,7 @@ const KINETIC_HERO_PRESETS = {
     bg: 'assets/banners/bg-civic.jpg?v=1',
     portrait: 'assets/banners/cutout-civic.png?v=3',
     ghost: 'CIVIC',
+    genzTag: 'CIVIC · GEN Z',
     eyebrow: '01 · ห้องเรียนสังคมศึกษา',
     motto: 'พลเมืองยุคใหม่ ใส่ใจประชาธิปไตย',
     tricolor: true,
@@ -61,6 +62,7 @@ const KINETIC_HERO_PRESETS = {
     bg: 'assets/banners/bg-social.jpg?v=1',
     portrait: 'assets/banners/cutout-social.png?v=2',
     ghost: 'SOCIAL',
+    genzTag: 'SOCIAL · VIBE',
     eyebrow: '02 · ห้องเรียนสังคมศึกษา',
     motto: 'เข้าใจโลก เศรษฐกิจ และสิ่งแวดล้อม',
     tricolor: false,
@@ -81,6 +83,7 @@ const KINETIC_HERO_PRESETS = {
     bg: 'assets/banners/bg-history.jpg?v=1',
     portrait: 'assets/banners/cutout-history.png?v=2',
     ghost: 'HISTORY',
+    genzTag: 'HISTORY · ERA',
     eyebrow: '03 · ห้องเรียนสังคมศึกษา',
     motto: 'เรียนรู้อดีต เชื่อมโยงโลกปัจจุบัน',
     tricolor: false,
@@ -1113,54 +1116,65 @@ function renderHome(root) {
                           </div>
                         </div>
 
-                        ${reels.length ? `
-                          <div class="khero-reel khero-stagger d3" data-reel-box="${idx}" data-reel-idx="0" data-reel-lesson="${esc(firstReel.lessonId || '')}" role="button" tabindex="0" title="คลิกเพื่อเปิดเนื้อหาจากคลิปนี้">
-                            <div class="khero-reel-stage">
-                              ${reels.map((r, rIdx) => `
-                                <div class="khero-reel-scene ${rIdx === 0 ? 'active' : ''}" data-scene-idx="${rIdx}" data-scene-cap="${esc(r.caption)}" data-scene-sub="${esc(r.sub || '')}" data-scene-lesson="${esc(r.lessonId || '')}">
-                                  <img src="${esc(r.img)}" alt="${esc(r.caption)}" loading="${idx === 0 && rIdx === 0 ? 'eager' : 'lazy'}" />
-                                </div>
-                              `).join('')}
-                              <div class="khero-reel-scrim" aria-hidden="true"></div>
-                              <div class="khero-reel-hud">
-                                <span class="khero-reel-live">
-                                  <span class="reel-eq" aria-hidden="true"><i></i><i></i><i></i></span>
-                                  <span>คลิปเนื้อหา</span>
-                                </span>
-                                <span class="khero-reel-count num" data-reel-count>01/0${reels.length}</span>
+                        <div class="khero-stage-media khero-reel khero-stagger d3"
+                             data-reel-box="${idx}"
+                             data-reel-idx="0"
+                             data-reel-lesson="${esc(firstReel.lessonId || '')}"
+                             role="button"
+                             tabindex="0"
+                             title="คลิกเพื่อเปิดเนื้อหาจากคลิปนี้">
+                          <div class="khero-clip-bg" aria-hidden="true">
+                            ${reels.map((r, rIdx) => `
+                              <div class="khero-reel-scene ${rIdx === 0 ? 'active' : ''}" data-scene-idx="${rIdx}" data-scene-cap="${esc(r.caption)}" data-scene-sub="${esc(r.sub || '')}" data-scene-lesson="${esc(r.lessonId || '')}">
+                                <img src="${esc(r.img)}" alt="${esc(r.caption)}" loading="${rIdx === 0 ? 'eager' : 'lazy'}" />
                               </div>
-                              <div class="khero-reel-foot">
-                                <div class="khero-reel-cap" data-reel-cap>${esc(firstReel.caption)}</div>
-                                <div class="khero-reel-sub" data-reel-sub>${esc(firstReel.sub || '')}</div>
-                                <div class="khero-reel-bars" aria-hidden="true">
-                                  ${reels.map((_, rIdx) => `
-                                    <span class="khero-reel-bar ${rIdx === 0 ? 'active' : ''}" data-reel-bar="${rIdx}"><i></i></span>
-                                  `).join('')}
-                                </div>
-                              </div>
+                            `).join('')}
+                          </div>
+
+                          <div class="khero-stage-fx" aria-hidden="true">
+                            <span class="khero-aura-glow g-main"></span>
+                            <span class="khero-aura-glow g-pop"></span>
+                            <span class="khero-halftone"></span>
+                            <span class="khero-reel-scrim"></span>
+                          </div>
+
+                          <div class="khero-genz-backdrop" aria-hidden="true">
+                            <span class="khero-ghost-word fill">${esc(kp.ghost || 'SOCIAL')}</span>
+                            <span class="khero-ghost-word stroke">${esc(kp.ghost || 'SOCIAL')}</span>
+                            <span class="khero-sparkle sp1">✦</span>
+                            <span class="khero-sparkle sp2">✦</span>
+                            <span class="khero-sparkle sp3">✧</span>
+                          </div>
+
+                          <div class="khero-portrait-wrap" aria-hidden="true">
+                            <img class="khero-portrait" src="${esc(kp.portrait)}" alt="${esc(s.teacher_name || 'คุณครูผู้สอน')}" loading="eager" />
+                          </div>
+
+                          <div class="khero-reel-hud">
+                            <div class="khero-reel-hud-l">
+                              <span class="khero-reel-live">
+                                <span class="reel-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+                                <span>คลิปเนื้อหา</span>
+                              </span>
+                              <span class="khero-reel-count num" data-reel-count>01/0${reels.length}</span>
                             </div>
                           </div>
-                        ` : ''}
 
-                        <div class="khero-stage-media" aria-hidden="true">
-                          <div class="khero-live-bg">
-                            <span class="khero-blob b1"></span>
-                            <span class="khero-blob b2"></span>
-                            <span class="khero-blob b3"></span>
-                          </div>
-                          <img class="khero-bg-wash" src="${esc(kp.bg)}" alt="" loading="${idx === 0 ? 'eager' : 'lazy'}" />
-                          <div class="khero-live-waves">
-                            <span class="khero-ring r1"></span>
-                            <span class="khero-ring r2"></span>
-                            <span class="khero-bokeh bk1"></span>
-                            <span class="khero-bokeh bk2"></span>
-                            <span class="khero-bokeh bk3"></span>
-                            <span class="khero-bokeh bk4"></span>
-                            <span class="khero-bokeh bk5"></span>
-                          </div>
-                          <div class="khero-portrait-wrap">
-                            <img class="khero-portrait" src="${esc(kp.portrait)}" alt="${esc(s.teacher_name || 'คุณครูผู้สอน')}" loading="${idx === 0 ? 'eager' : 'lazy'}" />
-                          </div>
+                          ${reels.length ? `
+                            <div class="khero-reel-foot">
+                              <span class="khero-genz-sticker" aria-hidden="true">✦ ${esc(kp.genzTag || 'GEN Z')}</span>
+                              <div class="khero-reel-foot-top">
+                                <div class="khero-reel-cap" data-reel-cap>${esc(firstReel.caption)}</div>
+                                <span class="khero-reel-open" aria-hidden="true">เปิดสไลด์ ↗</span>
+                              </div>
+                              <div class="khero-reel-sub" data-reel-sub>${esc(firstReel.sub || '')}</div>
+                              <div class="khero-reel-bars" aria-hidden="true">
+                                ${reels.map((_, rIdx) => `
+                                  <span class="khero-reel-bar ${rIdx === 0 ? 'active' : ''}" data-reel-bar="${rIdx}"><i></i></span>
+                                `).join('')}
+                              </div>
+                            </div>
+                          ` : ''}
                         </div>
                       </div>
                     `;
