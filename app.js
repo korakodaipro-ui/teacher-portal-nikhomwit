@@ -41,6 +41,7 @@ const KINETIC_HERO_PRESETS = {
     bg: 'assets/banners/reel-civic-1.jpg?v=1',
     portrait: 'assets/banners/cutout-civic.png?v=7',
     eyebrow: '01 · ห้องเรียนสังคมศึกษา',
+    motto: 'พลเมืองยุคใหม่ ใส่ใจประชาธิปไตย',
     tricolor: true,
     subtitle: 'เรียนรู้สิทธิ เสรีภาพ วิถีประชาธิปไตย ความปรองดองสมานฉันท์ และวินัยในตนเอง',
     courseId: 'cs_civic',
@@ -66,6 +67,7 @@ const KINETIC_HERO_PRESETS = {
     bg: 'assets/banners/bg-social.jpg?v=1',
     portrait: 'assets/banners/cutout-social.png?v=6',
     eyebrow: '02 · ห้องเรียนสังคมศึกษา',
+    motto: 'เข้าใจโลก เศรษฐกิจ และสิ่งแวดล้อม',
     tricolor: false,
     subtitle: 'เข้าใจระบบเศรษฐกิจ การจัดการทรัพยากร ภูมิศาสตร์ และสิ่งแวดล้อมของไทยและโลก',
     courseId: 'cs_social',
@@ -90,6 +92,7 @@ const KINETIC_HERO_PRESETS = {
     bg: 'assets/banners/bg-history.jpg?v=1',
     portrait: 'assets/banners/cutout-history.png?v=6',
     eyebrow: '03 · ห้องเรียนสังคมศึกษา',
+    motto: 'เรียนรู้อดีต เชื่อมโยงโลกปัจจุบัน',
     tricolor: false,
     subtitle: 'ย้อนรอยจุดเปลี่ยนอารยธรรมสำคัญของโลก เชื่อมโยงสู่คริสต์ศตวรรษที่ 21',
     courseId: 'cs_history',
@@ -1113,6 +1116,13 @@ function renderHome(root) {
             const key = b.hero_style || (b.id === 'bn_civic' ? 'civic' : b.id === 'bn_social' ? 'social' : b.id === 'bn_history' ? 'history' : '');
             return key ? KINETIC_HERO_PRESETS[key] || null : null;
           };
+          const formatHeroTitle = (raw) => {
+            const txt = String(raw || '').trim();
+            if (txt.startsWith('วิชา') && txt.length > 4) {
+              return `<span class="khero-title-pre">วิชา</span><span class="khero-title-main">${esc(txt.slice(4))}</span>`;
+            }
+            return `<span class="khero-title-main">${esc(txt)}</span>`;
+          };
           return `
             <div class="hero-viewport">
               <div class="hero-track" id="hero-track" style="transform:translate3d(-${state.slideIndex * 100}%,0,0);">
@@ -1153,7 +1163,14 @@ function renderHome(root) {
                             <span>${esc(kp.eyebrow)}</span>
                           </div>
 
-                          <h1 class="khero-title khero-stagger d2">${esc(b.title)}</h1>
+                          <h1 class="khero-title khero-stagger d2">${formatHeroTitle(b.title)}</h1>
+
+                          ${kp.motto ? `
+                            <div class="khero-motto-row khero-stagger d2">
+                              <span class="khero-gold-rule" aria-hidden="true"></span>
+                              <span class="khero-script"><span class="khero-script-orn" aria-hidden="true">✦</span><span>${esc(kp.motto)}</span></span>
+                            </div>
+                          ` : ''}
 
                           <p class="khero-sub khero-stagger d2">${esc(b.subtitle || kp.subtitle)}</p>
 

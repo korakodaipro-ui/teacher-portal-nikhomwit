@@ -1697,45 +1697,48 @@ body {
 .hero-float-arrow.prev { left: 16px; }
 .hero-float-arrow.next { right: 16px; }
 
-/* ─── REFERENCE FULL-BLEED WIDESCREEN HERO WITH ZERO-LAG FAST BACKGROUND SWITCHER ─── */
+/* ─── REFERENCE FULL-BLEED WIDESCREEN HERO: TEACHER SPOTLIGHT + DECORATIVE THAI TYPE ─── */
 .hero-slide.khero {
   position: relative;
   display: block;
   padding: 0;
-  height: clamp(340px, 34vw, 390px);
-  min-height: 340px;
+  height: clamp(348px, 35vw, 396px);
+  min-height: 348px;
   overflow: hidden;
-  background: var(--k-bg, #0a1b2e);
+  background: var(--k-bg, #071526);
   color: #ffffff;
   isolation: isolate;
 }
 
 .hero-slide.khero[data-ktheme="civic"] {
-  --k-bg: #08182c;
-  --k-accent: #f3d280;
+  --k-bg: #071526;
+  --k-accent: #f4d382;
   --k-dot: #7dd3fc;
-  --k-scrim: linear-gradient(100deg, rgba(7, 20, 38, .92) 0%, rgba(10, 28, 52, .74) 44%, rgba(10, 28, 52, .22) 72%, rgba(7, 20, 38, .48) 100%);
+  --k-stage-glow: rgba(96, 165, 250, .14);
+  --k-scrim: linear-gradient(102deg, rgba(6, 17, 34, .95) 0%, rgba(9, 24, 46, .84) 44%, rgba(9, 24, 46, .52) 72%, rgba(6, 17, 34, .74) 100%);
 }
 .hero-slide.khero[data-ktheme="social"] {
-  --k-bg: #07231e;
-  --k-accent: #f3d584;
+  --k-bg: #061d19;
+  --k-accent: #f4d685;
   --k-dot: #6ee7b7;
-  --k-scrim: linear-gradient(100deg, rgba(6, 30, 26, .91) 0%, rgba(9, 42, 36, .72) 45%, rgba(9, 42, 36, .18) 72%, rgba(6, 30, 26, .46) 100%);
+  --k-stage-glow: rgba(52, 211, 153, .13);
+  --k-scrim: linear-gradient(102deg, rgba(5, 24, 21, .95) 0%, rgba(8, 34, 29, .83) 45%, rgba(8, 34, 29, .50) 72%, rgba(5, 24, 21, .72) 100%);
 }
 .hero-slide.khero[data-ktheme="history"] {
-  --k-bg: #240b12;
-  --k-accent: #f4d382;
+  --k-bg: #200910;
+  --k-accent: #f5d484;
   --k-dot: #fca5a5;
-  --k-scrim: linear-gradient(100deg, rgba(34, 10, 17, .92) 0%, rgba(48, 15, 24, .74) 45%, rgba(48, 15, 24, .20) 72%, rgba(34, 10, 17, .48) 100%);
+  --k-stage-glow: rgba(245, 200, 120, .14);
+  --k-scrim: linear-gradient(102deg, rgba(28, 8, 14, .95) 0%, rgba(42, 13, 21, .84) 45%, rgba(42, 13, 21, .52) 72%, rgba(28, 8, 14, .74) 100%);
 }
 
-/* Layer 0: Single Ultra-Light Full-Bleed Real Photo (Zero Zoom / Zero Filter Lag!) */
+/* Layer 0: Toned-Down Atmospheric Full-Bleed Real Photo (Lets Teacher Pop · Zero Filter Lag!) */
 .khero-bg-wrap {
   position: absolute;
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background: var(--k-bg, #0a1b2e);
+  background: var(--k-bg, #071526);
 }
 .khero-bg {
   display: block;
@@ -1743,20 +1746,22 @@ body {
   height: 100%;
   object-fit: cover;
   object-position: center 42%;
+  opacity: .50;
 }
 
-/* Layer 1: Smooth Left-to-Right Editorial Scrim (Zero backdrop-filter Overhead) */
+/* Layer 1: Deep Cinema Scrim + Subtle Wide Stage Depth Behind Teacher (Zero backdrop-filter) */
 .khero-scrim {
   position: absolute;
   inset: 0;
   z-index: 1;
   pointer-events: none;
   background:
+    radial-gradient(360px 300px at 80% 52%, var(--k-stage-glow, rgba(255, 255, 255, .12)) 0%, transparent 72%),
     var(--k-scrim),
-    linear-gradient(180deg, rgba(0, 0, 0, .18) 0%, transparent 26%, transparent 74%, rgba(0, 0, 0, .44) 100%);
+    linear-gradient(180deg, rgba(0, 0, 0, .24) 0%, transparent 24%, transparent 72%, rgba(0, 0, 0, .54) 100%);
 }
 
-/* Layer 2: Giant Outlined English Watermark Behind Teacher */
+/* Layer 2: Wide Editorial Outlined Watermark Behind Teacher */
 .khero-ghost-wrap {
   position: absolute;
   inset: 0;
@@ -1765,19 +1770,19 @@ body {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  padding-right: 4%;
+  padding-right: 3.5%;
   overflow: hidden;
 }
 .khero-ghost-word {
-  font-family: 'Nunito', 'Anuphan', sans-serif;
+  font-family: 'Syne', 'Nunito', sans-serif;
   font-weight: 800;
-  font-size: clamp(92px, 13.5vw, 170px);
+  font-size: clamp(86px, 12.6vw, 158px);
   line-height: .88;
-  letter-spacing: .05em;
+  letter-spacing: .04em;
   text-transform: uppercase;
   color: transparent;
-  -webkit-text-stroke: 1.3px rgba(255, 255, 255, .17);
-  background: linear-gradient(180deg, rgba(255, 255, 255, .08) 0%, rgba(255, 255, 255, .01) 100%);
+  -webkit-text-stroke: 1.2px rgba(255, 255, 255, .12);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .055) 0%, rgba(255, 255, 255, .005) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   user-select: none;
@@ -1785,29 +1790,29 @@ body {
   transform: translateY(-4%);
 }
 
-/* Layer 2B: Subtle Static Geometric Compass Ring Behind Teacher (Zero Blur) */
+/* Layer 2B: Crisp Static Geometric Meridian Ring Framing Teacher Stage (Zero Blur) */
 .khero-halo {
   position: absolute;
-  right: 7%;
+  right: 5.5%;
   top: 50%;
-  width: clamp(220px, 28vw, 330px);
-  height: clamp(220px, 28vw, 330px);
-  margin-top: calc(clamp(220px, 28vw, 330px) / -2);
+  width: clamp(240px, 30vw, 354px);
+  height: clamp(240px, 30vw, 354px);
+  margin-top: calc(clamp(240px, 30vw, 354px) / -2);
   z-index: 2;
   pointer-events: none;
-  opacity: .28;
+  opacity: .34;
 }
 .khero-halo svg {
   width: 100%;
   height: 100%;
 }
 
-/* Layer 3: Razor-Clean Unboxed Teacher Cutout on Right (Zero Halo / Zero Haze) */
+/* Layer 3: Prominent Studio-Lit Teacher Cutout Commanding the Right Stage */
 .khero-portrait-wrap {
   position: absolute;
-  right: 5.5%;
+  right: 4.8%;
   bottom: 0;
-  height: 94%;
+  height: 99%;
   z-index: 4;
   display: flex;
   align-items: flex-end;
@@ -1820,7 +1825,7 @@ body {
   max-width: none;
   object-fit: contain;
   object-position: bottom center;
-  filter: drop-shadow(0 12px 22px rgba(0, 0, 0, .38));
+  filter: brightness(1.06) contrast(1.05) saturate(1.06) drop-shadow(-14px 10px 26px rgba(0, 0, 0, .62));
   transform-origin: bottom center;
   opacity: 0;
   transform: translateY(14px);
@@ -1831,17 +1836,17 @@ body {
   transform: translateY(0);
 }
 
-/* Layer 4: Left Clean Editorial Typography & Controls (Exact Reference Layout) */
+/* Layer 4: Left Decorative Editorial Thai Typography & Controls */
 .khero-copy {
   position: relative;
   z-index: 5;
-  width: 62%;
+  width: 60%;
   height: 100%;
-  padding: 28px 20px 28px clamp(68px, 6.4%, 82px);
+  padding: 24px 18px 24px clamp(68px, 6.4%, 82px);
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 11px;
+  gap: 9px;
 }
 
 .khero-stagger {
@@ -1860,12 +1865,12 @@ body {
   align-items: center;
   gap: 9px;
   width: fit-content;
-  padding: 5.5px 14px;
+  padding: 5px 14px;
   border-radius: 999px;
-  background: rgba(10, 26, 36, .60);
-  border: 1px solid rgba(255, 255, 255, .28);
+  background: rgba(10, 26, 36, .66);
+  border: 1px solid rgba(255, 255, 255, .26);
   color: #f4f8fc;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: .02em;
 }
@@ -1889,57 +1894,103 @@ body {
 .khero-tricolor i:nth-child(2) { flex: 2.2; background: linear-gradient(90deg, #ffffff 0%, #ffffff 24%, #1d4ed8 24%, #1d4ed8 76%, #ffffff 76%, #ffffff 100%); }
 .khero-tricolor i:nth-child(3) { flex: 1; background: #dc2626; }
 
+/* Sculpted Luxury Thai Display Font (Chonburi) with Champagne-Gold Subject Highlight */
 .khero-title {
   margin: 0;
-  font-family: 'Anuphan', 'IBM Plex Sans Thai', sans-serif;
-  font-size: clamp(30px, 3.9vw, 46px);
-  font-weight: 800;
-  line-height: 1.14;
-  letter-spacing: -.02em;
+  font-family: 'Chonburi', 'Anuphan', serif;
+  font-size: clamp(29px, 3.65vw, 44px);
+  font-weight: 400;
+  line-height: 1.18;
+  letter-spacing: -.01em;
   color: #ffffff;
-  text-shadow: 0 4px 18px rgba(0, 0, 0, .38);
+  text-shadow: 0 5px 22px rgba(0, 0, 0, .46);
 }
+.khero-title-pre {
+  color: #ffffff;
+  margin-right: 2px;
+}
+.khero-title-main {
+  display: inline-block;
+  background: linear-gradient(120deg, #ffffff 8%, #fff6d9 52%, var(--k-accent, #f4d685) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 4px 14px rgba(0, 0, 0, .44));
+}
+
+/* Ornamental Gold Rule + Graceful Thai Calligraphy Script Motto (Charm) */
+.khero-motto-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: -2px;
+}
+.khero-gold-rule {
+  width: 42px;
+  height: 2px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--k-accent, #f4d685) 0%, rgba(244, 214, 133, .22) 100%);
+  flex: none;
+}
+.khero-script {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'Charm', 'Anuphan', cursive;
+  font-size: clamp(16px, 1.7vw, 21px);
+  font-weight: 700;
+  color: var(--k-accent, #f4d685);
+  line-height: 1.24;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, .5);
+}
+.khero-script-orn {
+  font-family: sans-serif;
+  font-size: 11px;
+  color: var(--k-accent, #f4d685);
+  opacity: .9;
+}
+
 .khero-sub {
   margin: 0;
-  font-size: clamp(13px, 1.3vw, 15px);
-  color: rgba(242, 248, 252, .92);
-  line-height: 1.5;
-  max-width: 470px;
+  font-size: clamp(12.8px, 1.25vw, 14.5px);
+  color: rgba(240, 247, 252, .88);
+  line-height: 1.48;
+  max-width: 465px;
   text-shadow: 0 2px 10px rgba(0, 0, 0, .44);
 }
 
 .khero-topics {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  max-width: 540px;
+  gap: 7.5px;
+  max-width: 530px;
   margin-top: 2px;
 }
 .khero-topic-chip {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 13px 5px 5px;
+  padding: 4.5px 12.5px 4.5px 4.5px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, .24);
-  background: rgba(8, 22, 32, .74);
+  background: rgba(8, 22, 32, .76);
   color: #ffffff;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
   transition: transform .18s var(--ease), background .18s, border-color .18s;
 }
 .khero-topic-chip:hover {
   transform: translateY(-2px);
-  background: rgba(16, 38, 52, .88);
-  border-color: var(--k-accent, #f3d584);
+  background: rgba(16, 38, 52, .90);
+  border-color: var(--k-accent, #f4d685);
 }
 .khero-topic-chip img {
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   object-fit: cover;
-  border: 1.5px solid var(--k-accent, #f3d584);
+  border: 1.5px solid var(--k-accent, #f4d685);
   flex: none;
 }
 
@@ -1947,14 +1998,14 @@ body {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-top: 4px;
+  margin-top: 3px;
   flex-wrap: wrap;
 }
 .khero-cta {
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  padding: 10px 20px;
+  padding: 9.5px 20px;
   border-radius: 999px;
   background: linear-gradient(135deg, #fce7a6 0%, var(--k-accent, #f1cc78) 100%);
   color: #0f2030;
@@ -2167,17 +2218,18 @@ html[data-mode="dark"] .hero-tab.active { background: var(--surface); color: var
 /* ─── TABLET RESPONSIVE (<= 1024px) ─── */
 @media (max-width: 1024px) {
   .hero-slide.khero {
-    height: clamp(304px, 37vw, 350px);
-    min-height: 304px;
+    height: clamp(316px, 38vw, 358px);
+    min-height: 316px;
   }
   .khero-copy {
-    width: 63%;
-    padding: 22px 16px 22px 62px;
-    gap: 9px;
+    width: 61%;
+    padding: 20px 14px 20px 62px;
+    gap: 8px;
   }
-  .khero-title { font-size: clamp(26px, 3.4vw, 36px); }
-  .khero-portrait-wrap { right: 3.5%; height: 92%; }
-  .khero-ghost-word { font-size: clamp(78px, 12vw, 132px); }
+  .khero-title { font-size: clamp(25px, 3.2vw, 34px); }
+  .khero-script { font-size: 16.5px; }
+  .khero-portrait-wrap { right: 3.5%; height: 97%; }
+  .khero-ghost-word { font-size: clamp(74px, 11vw, 126px); }
 }
 
 /* ─── MOBILE RESPONSIVE FULL-BLEED REFERENCE HERO (390px CRISP LAYOUT) ─── */
@@ -2186,51 +2238,55 @@ html[data-mode="dark"] .hero-tab.active { background: var(--surface); color: var
   .hero-float-arrow { display: none; }
   .hero-slide.khero {
     height: auto;
-    min-height: 282px;
+    min-height: 294px;
   }
   .khero-copy {
-    width: 60%;
+    width: 59%;
     height: auto;
-    min-height: 282px;
-    padding: 18px 6px 18px 14px;
-    gap: 8px;
+    min-height: 294px;
+    padding: 16px 6px 16px 14px;
+    gap: 6.5px;
   }
-  .khero-eyebrow { padding: 4px 10px; font-size: 10.5px; gap: 6px; }
-  .khero-dot { width: 6.5px; height: 6.5px; }
-  .khero-tricolor { width: 20px; height: 5px; }
-  .khero-title { font-size: 21px; line-height: 1.18; letter-spacing: -.015em; }
+  .khero-eyebrow { padding: 3.5px 9.5px; font-size: 10px; gap: 6px; }
+  .khero-dot { width: 6px; height: 6px; }
+  .khero-tricolor { width: 19px; height: 5px; }
+  .khero-title { font-size: 20px; line-height: 1.22; letter-spacing: -.01em; }
+  .khero-motto-row { gap: 6px; margin-top: -1px; }
+  .khero-gold-rule { width: 22px; height: 1.8px; }
+  .khero-script { font-size: 13.5px; gap: 4px; }
+  .khero-script-orn { font-size: 9px; }
   .khero-sub {
-    font-size: 11.4px;
-    line-height: 1.42;
+    font-size: 11px;
+    line-height: 1.4;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
-  .khero-topics { gap: 5px; margin-top: 1px; }
-  .khero-topic-chip { padding: 3px 8.5px 3px 3.5px; font-size: 10px; gap: 5px; }
-  .khero-topic-chip img { width: 17px; height: 17px; }
-  .khero-actions { margin-top: 3px; }
-  .khero-cta { padding: 7.5px 14px; font-size: 12px; gap: 6.5px; }
-  .khero-cta-ic { width: 18px; height: 18px; }
+  .khero-topics { gap: 4.5px; margin-top: 1px; }
+  .khero-topic-chip { padding: 2.8px 8px 2.8px 3px; font-size: 9.8px; gap: 4.5px; }
+  .khero-topic-chip img { width: 16px; height: 16px; }
+  .khero-actions { margin-top: 2px; }
+  .khero-cta { padding: 7px 13px; font-size: 11.5px; gap: 6px; }
+  .khero-cta-ic { width: 17px; height: 17px; }
   .khero-portrait-wrap {
     right: 2px;
     bottom: 0;
-    height: 82%;
-    max-width: 42%;
+    height: 88%;
+    max-width: 44%;
   }
   .khero-portrait {
     max-width: 100%;
-    filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .34));
+    filter: brightness(1.06) contrast(1.05) saturate(1.06) drop-shadow(-8px 6px 16px rgba(0, 0, 0, .54));
   }
   .khero-halo {
-    right: -6%;
-    width: 180px;
-    height: 180px;
-    margin-top: -90px;
-    opacity: .22;
+    right: -4%;
+    width: 190px;
+    height: 190px;
+    margin-top: -95px;
+    opacity: .26;
   }
-  .khero-ghost-word { font-size: 72px; }
+  .khero-ghost-word { font-size: 66px; }
   .hero-switcher { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .hero-tab { padding: 9.5px 6px; font-size: 11px; justify-content: center; }
   .hero-tab-num { display: none; }
