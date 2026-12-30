@@ -38,18 +38,15 @@ const KINETIC_HERO_PRESETS = {
   civic: {
     theme: 'civic',
     bg: 'assets/banners/bg-civic.jpg?v=1',
-    portrait: 'assets/banners/cutout-civic.png?v=2',
+    portrait: 'assets/banners/cutout-civic.png?v=3',
     ghost: 'CIVIC',
     eyebrow: '01 · ห้องเรียนสังคมศึกษา',
-    loc: 'สัปปายะสภาสถาน · รัฐสภาไทย',
     tricolor: true,
-    subtitle: 'เรียนรู้สิทธิ เสรีภาพ ประชาธิปไตย ความปรองดองสมานฉันท์ และวินัยในตนเอง',
-    roleLabel: 'ครูผู้สอน · วิชาหน้าที่พลเมือง',
+    subtitle: 'เรียนรู้สิทธิ เสรีภาพ วิถีประชาธิปไตย ความปรองดองสมานฉันท์ และวินัยในตนเอง',
     courseId: 'cs_civic',
     floats: [
       { slot: 'f1', img: 'assets/banners/float-civic-1.jpg?v=1' },
-      { slot: 'f2', img: 'assets/banners/float-civic-2.jpg?v=1' },
-      { slot: 'f3', img: 'assets/banners/float-civic-3.jpg?v=1' },
+      { slot: 'f3', img: 'assets/banners/float-civic-2.jpg?v=1' },
     ],
     topics: [
       { id: 'ls_democracy', label: 'ประชาธิปไตย', img: 'assets/banners/lesson-democracy.jpg?v=4' },
@@ -63,15 +60,12 @@ const KINETIC_HERO_PRESETS = {
     portrait: 'assets/banners/cutout-social.png?v=2',
     ghost: 'SOCIAL',
     eyebrow: '02 · ห้องเรียนสังคมศึกษา',
-    loc: "09°00'N · อุทยานแห่งชาติเขาสก",
     tricolor: false,
-    subtitle: 'เข้าใจระบบเศรษฐกิจ การจัดการทรัพยากร ภูมิศาสตร์ และสิ่งแวดล้อมของไทยและโลก',
-    roleLabel: 'ครูผู้สอน · วิชาสังคมศึกษา',
+    subtitle: 'เข้าใจระบบเศรษฐกิจ ทรัพยากร ภูมิศาสตร์ และสิ่งแวดล้อมของไทยและโลก',
     courseId: 'cs_social',
     floats: [
       { slot: 'f1', img: 'assets/banners/float-social-1.jpg?v=1' },
-      { slot: 'f2', img: 'assets/banners/float-social-2.jpg?v=1' },
-      { slot: 'f3', img: 'assets/banners/float-social-3.jpg?v=1' },
+      { slot: 'f3', img: 'assets/banners/float-social-2.jpg?v=1' },
     ],
     topics: [
       { id: 'ls_economics', label: 'เศรษฐศาสตร์', img: 'assets/banners/lesson-economics.jpg?v=4' },
@@ -84,15 +78,12 @@ const KINETIC_HERO_PRESETS = {
     portrait: 'assets/banners/cutout-history.png?v=2',
     ghost: 'HISTORY',
     eyebrow: '03 · ห้องเรียนสังคมศึกษา',
-    loc: 'อุทยานประวัติศาสตร์สุโขทัย · UNESCO',
     tricolor: false,
-    subtitle: 'ย้อนรอยจุดเปลี่ยนอารยธรรมสำคัญของโลก และเชื่อมโยงสู่คริสต์ศตวรรษที่ 21',
-    roleLabel: 'ครูผู้สอน · วิชาประวัติศาสตร์',
+    subtitle: 'ย้อนรอยจุดเปลี่ยนอารยธรรมสำคัญของโลก เชื่อมโยงสู่คริสต์ศตวรรษที่ 21',
     courseId: 'cs_history',
     floats: [
       { slot: 'f1', img: 'assets/banners/float-history-1.jpg?v=1' },
-      { slot: 'f2', img: 'assets/banners/float-history-2.jpg?v=1' },
-      { slot: 'f3', img: 'assets/banners/float-history-3.jpg?v=1' },
+      { slot: 'f3', img: 'assets/banners/float-history-2.jpg?v=1' },
     ],
     topics: [
       { id: 'ls_hist_world', label: 'เหตุการณ์สำคัญของโลก', img: 'assets/banners/lesson-history-events.jpg?v=4' },
@@ -1092,7 +1083,6 @@ function renderHome(root) {
                 ${banners.map((b, idx) => {
                   const kp = resolveKineticPreset(b);
                   if (kp) {
-                    const topicCount = state.data.lessons.filter((l) => l.course_id === kp.courseId && l.is_published !== false).length;
                     return `
                       <div class="hero-slide khero ${idx === state.slideIndex ? 'active' : ''}"
                            data-ktheme="${esc(kp.theme)}"
@@ -1104,7 +1094,6 @@ function renderHome(root) {
                           <img class="khero-bg" src="${esc(kp.bg)}" alt="" loading="${idx === 0 ? 'eager' : 'lazy'}" />
                         </div>
                         <div class="khero-scrim" aria-hidden="true"></div>
-                        <div class="khero-grid-fx" aria-hidden="true"></div>
                         <div class="khero-beam" aria-hidden="true"></div>
 
                         <div class="khero-ghost-wrap" aria-hidden="true">
@@ -1128,25 +1117,12 @@ function renderHome(root) {
                               </div>
                             </div>
                           `).join('')}
-                          <span class="khero-mote m1"></span>
-                          <span class="khero-mote m2"></span>
-                          <span class="khero-mote m3"></span>
-                          <span class="khero-mote m4"></span>
-                        </div>
-
-                        <div class="khero-float-id" aria-hidden="true">
-                          <span class="khero-float-dot"></span>
-                          <div>
-                            <b>${esc(s.teacher_name || 'คุณครูกลุ่มสาระฯ สังคมศึกษา')}</b>
-                            <small>${esc(kp.roleLabel)}</small>
-                          </div>
                         </div>
 
                         <div class="khero-copy">
                           <div class="khero-eyebrow khero-stagger d1">
                             ${kp.tricolor ? `<span class="khero-tricolor" aria-hidden="true"><i style="background:#d94444"></i><i style="background:#ffffff"></i><i style="background:#26539c"></i></span>` : `<span class="live-dot"></span>`}
                             <span>${esc(kp.eyebrow)}</span>
-                            <span class="khero-loc">${esc(kp.loc)}</span>
                           </div>
 
                           <h1 class="khero-title khero-stagger d2">${esc(b.title)}</h1>
@@ -1167,7 +1143,6 @@ function renderHome(root) {
                               <span>${esc(b.cta_label || 'เข้าเรียนวิชานี้')}</span>
                               <span class="khero-cta-ic">${ic(b.open_new_tab ? 'ext' : 'arrow', 'ic-sm')}</span>
                             </span>
-                            ${topicCount ? `<span class="khero-meta-hint">${topicCount} หัวข้อการเรียนรู้ · คลิกดูสไลด์ได้เลย</span>` : ''}
                           </div>
                         </div>
                       </div>
@@ -1212,23 +1187,25 @@ function renderHome(root) {
               ` : ''}
             </div>
 
-            <div class="hero-footer-bar">
-              <div class="hero-footer-info" id="hero-footer-go" title="คลิกเพื่อไปยังปลายทางของแบนเนอร์นี้">
-                <span class="badge pri" id="hero-footer-badge">${esc(curBanner.badge || 'แบนเนอร์')}</span>
-                <span class="hero-footer-title" id="hero-footer-title">${esc(curBanner.title)}</span>
+            ${banners.some((b) => b.image_url && b.image_only) ? `
+              <div class="hero-footer-bar">
+                <div class="hero-footer-info" id="hero-footer-go" title="คลิกเพื่อไปยังปลายทางของแบนเนอร์นี้">
+                  <span class="badge pri" id="hero-footer-badge">${esc(curBanner.badge || 'แบนเนอร์')}</span>
+                  <span class="hero-footer-title" id="hero-footer-title">${esc(curBanner.title)}</span>
+                </div>
+                <div class="hero-footer-controls">
+                  <button type="button" class="btn xs primary" id="hero-footer-cta">
+                    <span id="hero-footer-cta-txt">${esc(curBanner.cta_label || 'กดไปต่อ')}</span>
+                    ${ic('arrow', 'ic-sm')}
+                  </button>
+                  ${banners.length > 1 ? `
+                    <span class="hero-slide-count num hide-mobile" id="hero-slide-count">${state.slideIndex + 1}/${banners.length}</span>
+                    <button type="button" class="icon-btn" style="width:30px;height:30px;" id="hero-prev" aria-label="ก่อนหน้า">${ic('chev-l', 'ic-sm')}</button>
+                    <button type="button" class="icon-btn" style="width:30px;height:30px;" id="hero-next" aria-label="ถัดไป">${ic('chev-r', 'ic-sm')}</button>
+                  ` : ''}
+                </div>
               </div>
-              <div class="hero-footer-controls">
-                <button type="button" class="btn xs primary" id="hero-footer-cta">
-                  <span id="hero-footer-cta-txt">${esc(curBanner.cta_label || 'กดไปต่อ')}</span>
-                  ${ic('arrow', 'ic-sm')}
-                </button>
-                ${banners.length > 1 ? `
-                  <span class="hero-slide-count num hide-mobile" id="hero-slide-count">${state.slideIndex + 1}/${banners.length}</span>
-                  <button type="button" class="icon-btn" style="width:30px;height:30px;" id="hero-prev" aria-label="ก่อนหน้า">${ic('chev-l', 'ic-sm')}</button>
-                  <button type="button" class="icon-btn" style="width:30px;height:30px;" id="hero-next" aria-label="ถัดไป">${ic('chev-r', 'ic-sm')}</button>
-                ` : ''}
-              </div>
-            </div>
+            ` : ''}
 
             ${banners.length > 1 ? `
               <div class="hero-switcher" id="hero-switcher" role="tablist" aria-label="เลือกดูแบนเนอร์รายวิชา">
