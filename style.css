@@ -1749,7 +1749,7 @@ body {
   --k-cta-shadow: rgba(243, 210, 134, .34);
 }
 
-/* Layer 0: Full-Bleed Multi-Scene Silky Cinema Montage (Right ~66%) */
+/* Layer 0: Full-Bleed Rapid Fast-Cut Documentary Montage (Zero Zoom — Crisp Instant Hard Cuts!) */
 .khero-clip-bg {
   position: absolute;
   top: 0;
@@ -1768,49 +1768,22 @@ body {
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
-  will-change: opacity;
 }
 .khero-reel-scene.prev {
   opacity: 1;
   z-index: 1;
-  transition: none;
 }
 .khero-reel-scene.active {
   opacity: 1;
   z-index: 2;
-  animation: kReelDissolve .62s cubic-bezier(.22, 1, .36, 1) forwards;
-}
-@keyframes kReelDissolve {
-  0%   { opacity: 0; }
-  100% { opacity: 1; }
 }
 .khero-reel-scene img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: center 44%;
-  filter: saturate(1.13) contrast(1.05) brightness(.95);
-  transform: scale(1.03);
-  will-change: transform;
-}
-.khero-reel-scene.active[data-scene-idx="0"] img,
-.khero-reel-scene.active[data-scene-idx="3"] img { animation: kReelPanA 2.4s cubic-bezier(.22, 1, .36, 1) forwards; }
-.khero-reel-scene.active[data-scene-idx="1"] img,
-.khero-reel-scene.active[data-scene-idx="4"] img { animation: kReelPanB 2.4s cubic-bezier(.22, 1, .36, 1) forwards; }
-.khero-reel-scene.active[data-scene-idx="2"] img,
-.khero-reel-scene.active[data-scene-idx="5"] img { animation: kReelPanC 2.4s cubic-bezier(.22, 1, .36, 1) forwards; }
-
-@keyframes kReelPanA {
-  0%   { transform: scale(1.03) translate3d(0, 0, 0); }
-  100% { transform: scale(1.12) translate3d(-1.8%, -1%, 0); }
-}
-@keyframes kReelPanB {
-  0%   { transform: scale(1.11) translate3d(-1.6%, 0, 0); }
-  100% { transform: scale(1.03) translate3d(1.6%, -1%, 0); }
-}
-@keyframes kReelPanC {
-  0%   { transform: scale(1.04) translate3d(1.4%, .8%, 0); }
-  100% { transform: scale(1.13) translate3d(-1.4%, -1.2%, 0); }
+  filter: saturate(1.12) contrast(1.05) brightness(.95);
+  transform: none;
 }
 
 .khero-clip-vignette {
@@ -2091,7 +2064,7 @@ body {
 }
 .hero-slide.khero:hover .khero-cta-ic { transform: translateX(2.5px); }
 
-/* Layer 3: Right Studio Rim-Lit Teacher Portrait (100% Spotless Cutout + Soft Golden Motes) */
+/* Layer 3: Right Razor-Clean Teacher Cutout (ZERO Haze / ZERO Halo) */
 .khero-portrait-stage {
   position: relative;
   z-index: 3;
@@ -2100,45 +2073,6 @@ body {
   justify-content: flex-end;
   pointer-events: none;
   min-height: 302px;
-}
-.khero-rim-halo {
-  position: absolute;
-  right: 4%;
-  bottom: 7%;
-  width: 255px;
-  height: 255px;
-  border-radius: 50%;
-  background: radial-gradient(circle, var(--k-rim, rgba(125, 211, 252, .44)) 0%, transparent 70%);
-  filter: blur(40px);
-  opacity: .70;
-  mix-blend-mode: screen;
-  animation: kLiveBlobA 8.5s ease-in-out infinite;
-}
-.khero-rim-halo.secondary {
-  right: 12%;
-  top: 5%;
-  bottom: auto;
-  width: 205px;
-  height: 205px;
-  background: radial-gradient(circle, var(--k-rim-2, rgba(241, 206, 126, .35)) 0%, transparent 72%);
-  opacity: .64;
-  animation: kLiveBlobC 10.5s ease-in-out -3s infinite;
-}
-.khero-mote {
-  position: absolute;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 244, 210, .92) 0%, rgba(241, 206, 126, .28) 55%, transparent 100%);
-  pointer-events: none;
-  z-index: 1;
-  will-change: transform, opacity;
-}
-.khero-mote.m1 { width: 10px; height: 10px; right: 42%; top: 22%; animation: kMoteFloat 6.8s ease-in-out infinite; }
-.khero-mote.m2 { width: 7px;  height: 7px;  right: 52%; bottom: 28%; animation: kMoteFloat 5.6s ease-in-out -2.1s infinite; }
-.khero-mote.m3 { width: 12px; height: 12px; right: 8%;  top: 16%; animation: kMoteFloat 7.4s ease-in-out -3.5s infinite; }
-
-@keyframes kMoteFloat {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(.85); opacity: .28; }
-  50%      { transform: translate3d(-6px, -14px, 0) scale(1.18); opacity: .78; }
 }
 
 .khero-portrait-wrap {
@@ -2163,14 +2097,13 @@ body {
   object-fit: contain;
   object-position: bottom right;
   filter:
-    contrast(1.05) saturate(1.05) brightness(1.01)
-    drop-shadow(-14px 9px 24px rgba(0, 0, 0, .54))
-    drop-shadow(0 0 22px var(--k-rim-2, rgba(241, 206, 126, .30)));
+    contrast(1.04) saturate(1.04)
+    drop-shadow(-8px 6px 14px rgba(0, 0, 0, .42));
   -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 84%, rgba(0, 0, 0, .62) 94%, transparent 100%);
   mask-image: linear-gradient(to bottom, #000 0%, #000 84%, rgba(0, 0, 0, .62) 94%, transparent 100%);
   opacity: 0;
   transform: translateY(10px);
-  transition: opacity .46s var(--ease), transform .52s var(--ease);
+  transition: opacity .42s var(--ease), transform .48s var(--ease);
 }
 .hero-slide.khero.active .khero-portrait {
   opacity: 1;
@@ -2186,10 +2119,11 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 7.5px;
-  max-width: 270px;
+  min-width: 210px;
+  max-width: 280px;
   padding: 5.5px 13px;
   border-radius: 999px;
-  background: rgba(9, 17, 28, .72);
+  background: rgba(9, 17, 28, .76);
   border: 1px solid rgba(255, 255, 255, .20);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -2202,14 +2136,13 @@ body {
 }
 .khero-place-pill:hover {
   transform: translateY(-1.5px);
-  background: rgba(9, 17, 28, .88);
+  background: rgba(9, 17, 28, .90);
   border-color: rgba(241, 206, 126, .55);
 }
 .khero-place-pill span:last-child {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  transition: opacity .35s ease;
 }
 .khero-place-dot {
   width: 7px;
@@ -2218,15 +2151,6 @@ body {
   background: var(--k-gold, #f1ce7e);
   box-shadow: 0 0 8px rgba(241, 206, 126, .8);
   flex: none;
-}
-
-@keyframes kLiveBlobA {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(-12px, 10px, 0) scale(1.1); }
-}
-@keyframes kLiveBlobC {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(.96); }
-  50% { transform: translate3d(10px, -10px, 0) scale(1.12); }
 }
 
 /* Linear Segmented Bento Hero Switcher */
@@ -2487,9 +2411,6 @@ html[data-mode="dark"] .hero-tab.active { background: var(--surface); color: var
     min-height: 188px;
     height: 188px;
   }
-  .khero-rim-halo { width: 155px; height: 155px; right: 2%; bottom: 5%; }
-  .khero-rim-halo.secondary { width: 118px; height: 118px; right: 10%; top: 7%; }
-  .khero-mote.m2 { display: none; }
   .khero-portrait-wrap {
     right: 12px;
     bottom: -5px;
@@ -2499,9 +2420,8 @@ html[data-mode="dark"] .hero-tab.active { background: var(--surface); color: var
   }
   .khero-portrait {
     filter:
-      contrast(1.05) saturate(1.05) brightness(1.01)
-      drop-shadow(-9px 7px 16px rgba(0, 0, 0, .52))
-      drop-shadow(0 0 15px var(--k-rim-2, rgba(241, 206, 126, .28)));
+      contrast(1.04) saturate(1.04)
+      drop-shadow(-6px 5px 11px rgba(0, 0, 0, .40));
   }
 
   /* Minimal Landmark Pill tucked neatly bottom-left of Mobile Cinema */
@@ -2509,6 +2429,7 @@ html[data-mode="dark"] .hero-tab.active { background: var(--surface); color: var
     left: 15px;
     top: 150px;
     bottom: auto;
+    min-width: 0;
     max-width: 53%;
     padding: 4.5px 9.5px;
     font-size: 9.8px;
@@ -2551,12 +2472,8 @@ html[data-mode="dark"] .hero-tab.active { background: var(--surface); color: var
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .khero-rim-halo,
-  .khero-mote,
   .khero-portrait,
-  .khero-stagger,
-  .khero-reel-scene,
-  .khero-reel-scene img {
+  .khero-stagger {
     animation: none !important;
     transition: none !important;
   }

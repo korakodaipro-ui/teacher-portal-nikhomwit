@@ -39,7 +39,7 @@ const KINETIC_HERO_PRESETS = {
     theme: 'civic',
     num: '01',
     bg: 'assets/banners/bg-civic.jpg?v=1',
-    portrait: 'assets/banners/cutout-civic.png?v=5',
+    portrait: 'assets/banners/cutout-civic.png?v=6',
     eyebrow: 'รายวิชา 01 · กลุ่มสาระการเรียนรู้สังคมศึกษา',
     motto: 'พลเมืองยุคใหม่ ใส่ใจประชาธิปไตย',
     tricolor: true,
@@ -49,7 +49,9 @@ const KINETIC_HERO_PRESETS = {
       { img: 'assets/banners/reel-civic-1.jpg?v=1', place: 'อนุสาวรีย์ประชาธิปไตย · กรุงเทพมหานคร', lessonId: 'ls_democracy' },
       { img: 'assets/banners/bg-civic.jpg?v=1', place: 'สัปปายะสภาสถาน · อาคารรัฐสภาไทย', lessonId: 'ls_democracy' },
       { img: 'assets/banners/reel-civic-2.jpg?v=1', place: 'พระที่นั่งอนันตสมาคม · รัฐธรรมนูญไทย', lessonId: 'ls_harmony' },
+      { img: 'assets/banners/reel-civic-6.jpg?v=1', place: 'พระบรมมหาราชวัง · เอกลักษณ์ชาติไทย', lessonId: 'ls_harmony' },
       { img: 'assets/banners/reel-civic-4.jpg?v=1', place: 'สะพานพระราม 8 · แม่น้ำเจ้าพระยา', lessonId: 'ls_harmony' },
+      { img: 'assets/banners/reel-civic-7.jpg?v=1', place: 'อนุสาวรีย์ชัยสมรภูมิ · ประวัติศาสตร์พลเมือง', lessonId: 'ls_democracy' },
       { img: 'assets/banners/reel-civic-3.jpg?v=1', place: 'วัดพระศรีรัตนศาสดาราม · วัฒนธรรมไทย', lessonId: 'ls_discipline' },
       { img: 'assets/banners/reel-civic-5.jpg?v=1', place: 'วัดอรุณราชวราราม · มรดกแห่งเจ้าพระยา', lessonId: 'ls_discipline' },
     ],
@@ -63,7 +65,7 @@ const KINETIC_HERO_PRESETS = {
     theme: 'social',
     num: '02',
     bg: 'assets/banners/bg-social.jpg?v=1',
-    portrait: 'assets/banners/cutout-social.png?v=4',
+    portrait: 'assets/banners/cutout-social.png?v=5',
     eyebrow: 'รายวิชา 02 · กลุ่มสาระการเรียนรู้สังคมศึกษา',
     motto: 'เข้าใจโลก เศรษฐกิจ และสิ่งแวดล้อม',
     tricolor: false,
@@ -72,8 +74,10 @@ const KINETIC_HERO_PRESETS = {
     reels: [
       { img: 'assets/banners/bg-social.jpg?v=1', place: 'เขื่อนเชี่ยวหลาน · อุทยานแห่งชาติเขาสก', lessonId: 'ls_geography' },
       { img: 'assets/banners/reel-social-1.jpg?v=1', place: 'ศูนย์กลางเศรษฐกิจมหานคร · กรุงเทพฯ', lessonId: 'ls_economics' },
+      { img: 'assets/banners/reel-social-6.jpg?v=1', place: 'ระบบคมนาคมเมือง · เศรษฐกิจยุคใหม่', lessonId: 'ls_economics' },
       { img: 'assets/banners/reel-social-4.jpg?v=1', place: 'ตลาดน้ำดำเนินสะดวก · เศรษฐกิจชุมชน', lessonId: 'ls_economics' },
       { img: 'assets/banners/reel-social-2.jpg?v=1', place: 'อุทยานแห่งชาติดอยอินทนนท์ · เชียงใหม่', lessonId: 'ls_geography' },
+      { img: 'assets/banners/reel-social-7.jpg?v=1', place: 'หมู่เกาะพีพี · ทรัพยากรทางทะเล', lessonId: 'ls_geography' },
       { img: 'assets/banners/reel-social-5.jpg?v=1', place: 'น้ำตกเหวสุวัต · อุทยานแห่งชาติเขาใหญ่', lessonId: 'ls_geography' },
       { img: 'assets/banners/reel-social-3.jpg?v=1', place: 'อ่าวพังงา · ภูมิศาสตร์ชายฝั่งไทย', lessonId: 'ls_geography' },
     ],
@@ -86,7 +90,7 @@ const KINETIC_HERO_PRESETS = {
     theme: 'history',
     num: '03',
     bg: 'assets/banners/bg-history.jpg?v=1',
-    portrait: 'assets/banners/cutout-history.png?v=4',
+    portrait: 'assets/banners/cutout-history.png?v=5',
     eyebrow: 'รายวิชา 03 · กลุ่มสาระการเรียนรู้สังคมศึกษา',
     motto: 'เรียนรู้อดีต เชื่อมโยงโลกปัจจุบัน',
     tricolor: false,
@@ -97,7 +101,9 @@ const KINETIC_HERO_PRESETS = {
       { img: 'assets/banners/reel-history-1.jpg?v=1', place: 'วัดไชยวัฒนาราม · พระนครศรีอยุธยา', lessonId: 'ls_hist_world' },
       { img: 'assets/banners/reel-history-5.jpg?v=1', place: 'ปราสาทหินพนมรุ้ง · บุรีรัมย์', lessonId: 'ls_hist_world' },
       { img: 'assets/banners/reel-history-4.jpg?v=1', place: 'มหาพีระมิดแห่งกิซา · อารยธรรมอียิปต์โบราณ', lessonId: 'ls_hist_world' },
+      { img: 'assets/banners/reel-history-6.jpg?v=1', place: 'กำแพงเมืองจีน · อารยธรรมตะวันออก', lessonId: 'ls_hist_world' },
       { img: 'assets/banners/reel-history-2.jpg?v=1', place: 'โคลอสเซียม · อารยธรรมโรมัน', lessonId: 'ls_hist_world' },
+      { img: 'assets/banners/reel-history-7.jpg?v=1', place: 'มาชูปิกชู · อารยธรรมอินคา', lessonId: 'ls_hist_world' },
       { img: 'assets/banners/reel-history-3.jpg?v=1', place: 'สถานีอวกาศนานาชาติ · โลกศตวรรษที่ 21', lessonId: 'ls_hist_21c' },
     ],
     topics: [
@@ -1150,13 +1156,8 @@ function renderHome(root) {
                           </div>
                         </div>
 
-                        <!-- Right Studio Rim-Lit Teacher Portrait (100% Spotless Cutout — Zero White Outline!) -->
+                        <!-- Right Clean Teacher Cutout (Zero Background Haze / Zero Halo) -->
                         <div class="khero-portrait-stage" aria-hidden="true">
-                          <span class="khero-rim-halo"></span>
-                          <span class="khero-rim-halo secondary"></span>
-                          <span class="khero-mote m1"></span>
-                          <span class="khero-mote m2"></span>
-                          <span class="khero-mote m3"></span>
                           <div class="khero-portrait-wrap">
                             <img class="khero-portrait" src="${esc(kp.portrait)}" alt="${esc(s.teacher_name || 'คุณครูผู้สอน')}" loading="eager" />
                           </div>
@@ -1433,7 +1434,7 @@ function renderHome(root) {
 
   // Always-Playing Horizontal Auto-Sliding Hero Carousel
   const SLIDE_MS = 10500;
-  const REEL_MS = 1850;
+  const REEL_MS = 520;
   const stage = root.querySelector('#hero-stage');
   const track = root.querySelector('#hero-track');
 
@@ -1449,16 +1450,7 @@ function renderHome(root) {
       sc.classList.toggle('active', i === next);
     });
     const placeEl = box.querySelector('[data-reel-place]');
-    if (placeEl) {
-      const nextText = activeScene.dataset.scenePlace || '';
-      if (placeEl.textContent !== nextText) {
-        placeEl.style.opacity = '0';
-        requestAnimationFrame(() => {
-          placeEl.textContent = nextText;
-          placeEl.style.opacity = '1';
-        });
-      }
-    }
+    if (placeEl) placeEl.textContent = activeScene.dataset.scenePlace || '';
     box.dataset.reelLesson = activeScene.dataset.sceneLesson || '';
   };
 
