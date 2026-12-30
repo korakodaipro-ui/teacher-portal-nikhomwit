@@ -1050,6 +1050,11 @@ function renderHome(root) {
                            data-link="${esc(b.link_url || '#courses')}"
                            data-new-tab="${b.open_new_tab ? '1' : '0'}"
                            role="link" tabindex="${idx === state.slideIndex ? '0' : '-1'}">
+                        <div class="khero-left-glow" aria-hidden="true">
+                          <span class="khero-lg-orb g1"></span>
+                          <span class="khero-lg-orb g2"></span>
+                        </div>
+
                         <div class="khero-copy">
                           <div class="khero-eyebrow khero-stagger d1">
                             <span class="khero-dot" aria-hidden="true"></span>
@@ -1078,7 +1083,21 @@ function renderHome(root) {
                         </div>
 
                         <div class="khero-stage-media" aria-hidden="true">
+                          <div class="khero-live-bg">
+                            <span class="khero-blob b1"></span>
+                            <span class="khero-blob b2"></span>
+                            <span class="khero-blob b3"></span>
+                          </div>
                           <img class="khero-bg-wash" src="${esc(kp.bg)}" alt="" loading="${idx === 0 ? 'eager' : 'lazy'}" />
+                          <div class="khero-live-waves">
+                            <span class="khero-ring r1"></span>
+                            <span class="khero-ring r2"></span>
+                            <span class="khero-bokeh bk1"></span>
+                            <span class="khero-bokeh bk2"></span>
+                            <span class="khero-bokeh bk3"></span>
+                            <span class="khero-bokeh bk4"></span>
+                            <span class="khero-bokeh bk5"></span>
+                          </div>
                           <div class="khero-portrait-wrap">
                             <img class="khero-portrait" src="${esc(kp.portrait)}" alt="${esc(s.teacher_name || 'คุณครูผู้สอน')}" loading="${idx === 0 ? 'eager' : 'lazy'}" />
                           </div>
