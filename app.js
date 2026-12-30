@@ -80,34 +80,6 @@ const KINETIC_HERO_PRESETS = {
   },
 };
 
-function buildKineticHaloSvg(theme) {
-  const accent = theme === 'social' ? '#69d1b2' : theme === 'history' ? '#f2cc80' : '#f0cb78';
-  const sub = theme === 'social' ? '#eed084' : theme === 'history' ? '#e38c76' : '#6ec3e8';
-  const ticks = Array.from({ length: 24 }, (_, i) => {
-    const a = (i * 15 * Math.PI) / 180;
-    const r1 = i % 3 === 0 ? 156 : 164;
-    const r2 = 172;
-    const x1 = (200 + Math.cos(a) * r1).toFixed(1);
-    const y1 = (200 + Math.sin(a) * r1).toFixed(1);
-    const x2 = (200 + Math.cos(a) * r2).toFixed(1);
-    const y2 = (200 + Math.sin(a) * r2).toFixed(1);
-    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${i % 6 === 0 ? accent : '#ffffff'}" stroke-opacity="${i % 3 === 0 ? '.55' : '.22'}" stroke-width="${i % 6 === 0 ? '2' : '1.1'}"/>`;
-  }).join('');
-  return `
-    <svg viewBox="0 0 400 400" fill="none" aria-hidden="true">
-      <circle cx="200" cy="200" r="184" stroke="${accent}" stroke-opacity=".28" stroke-width="1.2" stroke-dasharray="6 10"/>
-      <circle cx="200" cy="200" r="168" stroke="#ffffff" stroke-opacity=".18" stroke-width="1"/>
-      <circle cx="200" cy="200" r="142" stroke="${sub}" stroke-opacity=".34" stroke-width="1.4" stroke-dasharray="48 22 10 22"/>
-      <circle cx="200" cy="200" r="118" stroke="#ffffff" stroke-opacity=".12" stroke-width="1"/>
-      ${ticks}
-      <circle cx="200" cy="16" r="4.5" fill="${accent}" fill-opacity=".9"/>
-      <circle cx="384" cy="200" r="3.5" fill="${sub}" fill-opacity=".85"/>
-      <circle cx="200" cy="384" r="4" fill="#ffffff" fill-opacity=".65"/>
-      <circle cx="16" cy="200" r="3.5" fill="${accent}" fill-opacity=".75"/>
-    </svg>
-  `;
-}
-
 /* ───────────────────────── Utilities ───────────────────────── */
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 const uid = (prefix = 'id') => `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
@@ -1078,28 +1050,9 @@ function renderHome(root) {
                            data-link="${esc(b.link_url || '#courses')}"
                            data-new-tab="${b.open_new_tab ? '1' : '0'}"
                            role="link" tabindex="${idx === state.slideIndex ? '0' : '-1'}">
-                        <div class="khero-bg-wrap" aria-hidden="true">
-                          <img class="khero-bg" src="${esc(kp.bg)}" alt="" loading="${idx === 0 ? 'eager' : 'lazy'}" />
-                        </div>
-                        <div class="khero-scrim" aria-hidden="true"></div>
-                        <div class="khero-beam" aria-hidden="true"></div>
-
-                        <div class="khero-ghost-wrap" aria-hidden="true">
-                          <span class="khero-ghost-word">${esc(kp.ghost)}</span>
-                        </div>
-
-                        <div class="khero-halo" aria-hidden="true">
-                          <div class="khero-halo-glow"></div>
-                          ${buildKineticHaloSvg(kp.theme)}
-                        </div>
-
-                        <div class="khero-portrait-wrap" aria-hidden="true">
-                          <img class="khero-portrait" src="${esc(kp.portrait)}" alt="${esc(s.teacher_name || 'คุณครูผู้สอน')}" loading="${idx === 0 ? 'eager' : 'lazy'}" />
-                        </div>
-
                         <div class="khero-copy">
                           <div class="khero-eyebrow khero-stagger d1">
-                            ${kp.tricolor ? `<span class="khero-tricolor" aria-hidden="true"><i style="background:#d94444"></i><i style="background:#ffffff"></i><i style="background:#26539c"></i></span>` : `<span class="live-dot"></span>`}
+                            <span class="khero-dot" aria-hidden="true"></span>
                             <span>${esc(kp.eyebrow)}</span>
                           </div>
 
@@ -1121,6 +1074,13 @@ function renderHome(root) {
                               <span>${esc(b.cta_label || 'เข้าเรียนวิชานี้')}</span>
                               <span class="khero-cta-ic">${ic(b.open_new_tab ? 'ext' : 'arrow', 'ic-sm')}</span>
                             </span>
+                          </div>
+                        </div>
+
+                        <div class="khero-stage-media" aria-hidden="true">
+                          <img class="khero-bg-wash" src="${esc(kp.bg)}" alt="" loading="${idx === 0 ? 'eager' : 'lazy'}" />
+                          <div class="khero-portrait-wrap">
+                            <img class="khero-portrait" src="${esc(kp.portrait)}" alt="${esc(s.teacher_name || 'คุณครูผู้สอน')}" loading="${idx === 0 ? 'eager' : 'lazy'}" />
                           </div>
                         </div>
                       </div>
