@@ -39,7 +39,7 @@ const KINETIC_HERO_PRESETS = {
     theme: 'civic',
     num: '01',
     bg: 'assets/banners/bg-civic.jpg?v=1',
-    portrait: 'assets/banners/cutout-civic.png?v=3',
+    portrait: 'assets/banners/cutout-civic.png?v=4',
     eyebrow: 'รายวิชา 01 · กลุ่มสาระการเรียนรู้สังคมศึกษา',
     motto: 'พลเมืองยุคใหม่ ใส่ใจประชาธิปไตย',
     tricolor: true,
@@ -63,7 +63,7 @@ const KINETIC_HERO_PRESETS = {
     theme: 'social',
     num: '02',
     bg: 'assets/banners/bg-social.jpg?v=1',
-    portrait: 'assets/banners/cutout-social.png?v=2',
+    portrait: 'assets/banners/cutout-social.png?v=3',
     eyebrow: 'รายวิชา 02 · กลุ่มสาระการเรียนรู้สังคมศึกษา',
     motto: 'เข้าใจโลก เศรษฐกิจ และสิ่งแวดล้อม',
     tricolor: false,
@@ -86,7 +86,7 @@ const KINETIC_HERO_PRESETS = {
     theme: 'history',
     num: '03',
     bg: 'assets/banners/bg-history.jpg?v=1',
-    portrait: 'assets/banners/cutout-history.png?v=2',
+    portrait: 'assets/banners/cutout-history.png?v=3',
     eyebrow: 'รายวิชา 03 · กลุ่มสาระการเรียนรู้สังคมศึกษา',
     motto: 'เรียนรู้อดีต เชื่อมโยงโลกปัจจุบัน',
     tricolor: false,
@@ -1058,7 +1058,7 @@ function renderHome(root) {
       ` : ''}
 
       <!-- 1. AUTO-SLIDING HERO CLICKABLE BANNER CAROUSEL -->
-      <section class="hero-stage" id="hero-stage" style="--slide-ms:10500ms;" aria-label="แบนเนอร์ประชาสัมพันธ์">
+      <section class="hero-stage" id="hero-stage" style="--slide-ms:9500ms;" aria-label="แบนเนอร์ประชาสัมพันธ์">
         ${banners.length ? (() => {
           const curBanner = banners[state.slideIndex] || banners[0];
           const resolveKineticPreset = (b) => {
@@ -1096,7 +1096,7 @@ function renderHome(root) {
                         <div class="khero-clip-bg" aria-hidden="true">
                           ${reels.map((r, rIdx) => `
                             <div class="khero-reel-scene ${rIdx === 0 ? 'active' : ''}" data-scene-idx="${rIdx}" data-scene-place="${esc(r.place || '')}" data-scene-lesson="${esc(r.lessonId || '')}">
-                              <img src="${esc(r.img)}" alt="" loading="${rIdx < 2 ? 'eager' : 'lazy'}" />
+                              <img src="${esc(r.img)}" alt="" loading="eager" decoding="async" />
                             </div>
                           `).join('')}
                           <div class="khero-clip-vignette"></div>
@@ -1429,8 +1429,8 @@ function renderHome(root) {
   });
 
   // Always-Playing Horizontal Auto-Sliding Hero Carousel
-  const SLIDE_MS = 10500;
-  const REEL_MS = 2600;
+  const SLIDE_MS = 9500;
+  const REEL_MS = 1550;
   const stage = root.querySelector('#hero-stage');
   const track = root.querySelector('#hero-track');
 
@@ -1441,7 +1441,10 @@ function renderHome(root) {
     const next = forceIdx !== null ? (forceIdx + scenes.length) % scenes.length : (cur + 1) % scenes.length;
     box.dataset.reelIdx = String(next);
     const activeScene = scenes[next];
-    scenes.forEach((sc, i) => sc.classList.toggle('active', i === next));
+    scenes.forEach((sc, i) => {
+      sc.classList.toggle('prev', i === cur && cur !== next);
+      sc.classList.toggle('active', i === next);
+    });
     const placeEl = box.querySelector('[data-reel-place]');
     if (placeEl) placeEl.textContent = activeScene.dataset.scenePlace || '';
     box.dataset.reelLesson = activeScene.dataset.sceneLesson || '';
