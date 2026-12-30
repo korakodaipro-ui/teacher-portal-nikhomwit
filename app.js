@@ -41,9 +41,15 @@ const KINETIC_HERO_PRESETS = {
     portrait: 'assets/banners/cutout-civic.png?v=3',
     ghost: 'CIVIC',
     eyebrow: '01 · ห้องเรียนสังคมศึกษา',
+    motto: 'พลเมืองยุคใหม่ ใส่ใจประชาธิปไตย',
     tricolor: true,
     subtitle: 'เรียนรู้สิทธิ เสรีภาพ วิถีประชาธิปไตย ความปรองดองสมานฉันท์ และวินัยในตนเอง',
     courseId: 'cs_civic',
+    reels: [
+      { img: 'assets/banners/reel-civic-1.jpg?v=1', caption: 'วิถีประชาธิปไตย', sub: 'อนุสาวรีย์ประชาธิปไตย', lessonId: 'ls_democracy' },
+      { img: 'assets/banners/reel-civic-2.jpg?v=1', caption: 'สิทธิและรัฐธรรมนูญ', sub: 'พระที่นั่งอนันตสมาคม', lessonId: 'ls_harmony' },
+      { img: 'assets/banners/reel-civic-3.jpg?v=1', caption: 'ความสมานฉันท์และวินัย', sub: 'วัฒนธรรมพลเมืองไทย', lessonId: 'ls_discipline' },
+    ],
     topics: [
       { id: 'ls_democracy', label: 'ประชาธิปไตย', img: 'assets/banners/lesson-democracy.jpg?v=4' },
       { id: 'ls_harmony', label: 'ความสมานฉันท์', img: 'assets/banners/lesson-harmony.jpg?v=4' },
@@ -56,9 +62,15 @@ const KINETIC_HERO_PRESETS = {
     portrait: 'assets/banners/cutout-social.png?v=2',
     ghost: 'SOCIAL',
     eyebrow: '02 · ห้องเรียนสังคมศึกษา',
+    motto: 'เข้าใจโลก เศรษฐกิจ และสิ่งแวดล้อม',
     tricolor: false,
     subtitle: 'เข้าใจระบบเศรษฐกิจ ทรัพยากร ภูมิศาสตร์ และสิ่งแวดล้อมของไทยและโลก',
     courseId: 'cs_social',
+    reels: [
+      { img: 'assets/banners/reel-social-1.jpg?v=1', caption: 'ระบบเศรษฐกิจไทย', sub: 'การพัฒนาและการเงิน', lessonId: 'ls_economics' },
+      { img: 'assets/banners/reel-social-2.jpg?v=1', caption: 'ทรัพยากรและธรรมชาติ', sub: 'อุทยานแห่งชาติดอยอินทนนท์', lessonId: 'ls_geography' },
+      { img: 'assets/banners/reel-social-3.jpg?v=1', caption: 'ภูมิศาสตร์กายภาพ', sub: 'อ่าวพังงา ประเทศไทย', lessonId: 'ls_geography' },
+    ],
     topics: [
       { id: 'ls_economics', label: 'เศรษฐศาสตร์', img: 'assets/banners/lesson-economics.jpg?v=4' },
       { id: 'ls_geography', label: 'ภูมิศาสตร์', img: 'assets/banners/lesson-geography.jpg?v=4' },
@@ -70,9 +82,15 @@ const KINETIC_HERO_PRESETS = {
     portrait: 'assets/banners/cutout-history.png?v=2',
     ghost: 'HISTORY',
     eyebrow: '03 · ห้องเรียนสังคมศึกษา',
+    motto: 'เรียนรู้อดีต เชื่อมโยงโลกปัจจุบัน',
     tricolor: false,
     subtitle: 'ย้อนรอยจุดเปลี่ยนอารยธรรมสำคัญของโลก เชื่อมโยงสู่คริสต์ศตวรรษที่ 21',
     courseId: 'cs_history',
+    reels: [
+      { img: 'assets/banners/reel-history-1.jpg?v=1', caption: 'มรดกอารยธรรมไทย', sub: 'วัดไชยวัฒนาราม อยุธยา', lessonId: 'ls_hist_world' },
+      { img: 'assets/banners/reel-history-2.jpg?v=1', caption: 'เหตุการณ์สำคัญของโลก', sub: 'อารยธรรมตะวันตกและโลก', lessonId: 'ls_hist_world' },
+      { img: 'assets/banners/reel-history-3.jpg?v=1', caption: 'โลกในคริสต์ศตวรรษที่ 21', sub: 'เทคโนโลยีและยุคสมัยใหม่', lessonId: 'ls_hist_21c' },
+    ],
     topics: [
       { id: 'ls_hist_world', label: 'เหตุการณ์สำคัญของโลก', img: 'assets/banners/lesson-history-events.jpg?v=4' },
       { id: 'ls_hist_21c', label: 'คริสต์ศตวรรษที่ 21', img: 'assets/banners/lesson-history-21c.jpg?v=4' },
@@ -547,6 +565,7 @@ const state = {
 };
 
 let slideTimer = null;
+let reelTimer = null;
 
 function saveLocal() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data)); } catch { /* quota */ }
@@ -813,6 +832,7 @@ function positionNavSlider() {
 /* ───────────────────────── Main Render Shell ───────────────────────── */
 function stopSlideTimer() {
   if (slideTimer) { clearInterval(slideTimer); slideTimer = null; }
+  if (reelTimer) { clearInterval(reelTimer); reelTimer = null; }
 }
 
 function render() {
@@ -1029,7 +1049,7 @@ function renderHome(root) {
       ` : ''}
 
       <!-- 1. AUTO-SLIDING HERO CLICKABLE BANNER CAROUSEL -->
-      <section class="hero-stage" id="hero-stage" style="--slide-ms:6000ms;" aria-label="แบนเนอร์ประชาสัมพันธ์">
+      <section class="hero-stage" id="hero-stage" style="--slide-ms:8500ms;" aria-label="แบนเนอร์ประชาสัมพันธ์">
         ${banners.length ? (() => {
           const curBanner = banners[state.slideIndex] || banners[0];
           const resolveKineticPreset = (b) => {
@@ -1037,12 +1057,21 @@ function renderHome(root) {
             const key = b.hero_style || (b.id === 'bn_civic' ? 'civic' : b.id === 'bn_social' ? 'social' : b.id === 'bn_history' ? 'history' : '');
             return key ? KINETIC_HERO_PRESETS[key] || null : null;
           };
+          const formatDecorTitle = (raw) => {
+            const txt = String(raw || '').trim();
+            if (txt.startsWith('วิชา') && txt.length > 4) {
+              return `<span class="khero-title-pre">วิชา</span><span class="khero-title-main">${esc(txt.slice(4))}</span>`;
+            }
+            return `<span class="khero-title-main">${esc(txt)}</span>`;
+          };
           return `
             <div class="hero-viewport">
               <div class="hero-track" id="hero-track" style="transform:translate3d(-${state.slideIndex * 100}%,0,0);">
                 ${banners.map((b, idx) => {
                   const kp = resolveKineticPreset(b);
                   if (kp) {
+                    const reels = kp.reels || [];
+                    const firstReel = reels[0] || { caption: b.title, sub: '', lessonId: '' };
                     return `
                       <div class="hero-slide khero ${idx === state.slideIndex ? 'active' : ''}"
                            data-ktheme="${esc(kp.theme)}"
@@ -1061,7 +1090,9 @@ function renderHome(root) {
                             <span>${esc(kp.eyebrow)}</span>
                           </div>
 
-                          <h1 class="khero-title khero-stagger d2">${esc(b.title)}</h1>
+                          <h1 class="khero-title khero-stagger d2">${formatDecorTitle(b.title)}</h1>
+
+                          ${kp.motto ? `<div class="khero-script khero-stagger d2"><span class="khero-script-orn" aria-hidden="true">✦</span><span>${esc(kp.motto)}</span></div>` : ''}
 
                           <p class="khero-sub khero-stagger d2">${esc(b.subtitle || kp.subtitle)}</p>
 
@@ -1081,6 +1112,35 @@ function renderHome(root) {
                             </span>
                           </div>
                         </div>
+
+                        ${reels.length ? `
+                          <div class="khero-reel khero-stagger d3" data-reel-box="${idx}" data-reel-idx="0" data-reel-lesson="${esc(firstReel.lessonId || '')}" role="button" tabindex="0" title="คลิกเพื่อเปิดเนื้อหาจากคลิปนี้">
+                            <div class="khero-reel-stage">
+                              ${reels.map((r, rIdx) => `
+                                <div class="khero-reel-scene ${rIdx === 0 ? 'active' : ''}" data-scene-idx="${rIdx}" data-scene-cap="${esc(r.caption)}" data-scene-sub="${esc(r.sub || '')}" data-scene-lesson="${esc(r.lessonId || '')}">
+                                  <img src="${esc(r.img)}" alt="${esc(r.caption)}" loading="${idx === 0 && rIdx === 0 ? 'eager' : 'lazy'}" />
+                                </div>
+                              `).join('')}
+                              <div class="khero-reel-scrim" aria-hidden="true"></div>
+                              <div class="khero-reel-hud">
+                                <span class="khero-reel-live">
+                                  <span class="reel-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+                                  <span>คลิปเนื้อหา</span>
+                                </span>
+                                <span class="khero-reel-count num" data-reel-count>01/0${reels.length}</span>
+                              </div>
+                              <div class="khero-reel-foot">
+                                <div class="khero-reel-cap" data-reel-cap>${esc(firstReel.caption)}</div>
+                                <div class="khero-reel-sub" data-reel-sub>${esc(firstReel.sub || '')}</div>
+                                <div class="khero-reel-bars" aria-hidden="true">
+                                  ${reels.map((_, rIdx) => `
+                                    <span class="khero-reel-bar ${rIdx === 0 ? 'active' : ''}" data-reel-bar="${rIdx}"><i></i></span>
+                                  `).join('')}
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        ` : ''}
 
                         <div class="khero-stage-media" aria-hidden="true">
                           <div class="khero-live-bg">
@@ -1365,9 +1425,51 @@ function renderHome(root) {
   });
 
   // Always-Playing Horizontal Auto-Sliding Hero Carousel
-  const SLIDE_MS = 6000;
+  const SLIDE_MS = 8500;
+  const REEL_MS = 3000;
   const stage = root.querySelector('#hero-stage');
   const track = root.querySelector('#hero-track');
+
+  const advanceReel = (box, forceIdx = null) => {
+    const scenes = Array.from(box.querySelectorAll('.khero-reel-scene'));
+    if (scenes.length < 2) return;
+    const cur = Number(box.dataset.reelIdx || 0);
+    const next = forceIdx !== null ? (forceIdx + scenes.length) % scenes.length : (cur + 1) % scenes.length;
+    box.dataset.reelIdx = String(next);
+    const activeScene = scenes[next];
+    scenes.forEach((sc, i) => sc.classList.toggle('active', i === next));
+    box.querySelectorAll('[data-reel-bar]').forEach((bar, i) => {
+      const isAct = i === next;
+      bar.classList.toggle('active', isAct);
+      bar.classList.toggle('done', i < next);
+      const inner = bar.querySelector('i');
+      if (inner) {
+        inner.style.animation = 'none';
+        if (isAct) {
+          void inner.offsetWidth;
+          inner.style.animation = '';
+        }
+      }
+    });
+    const capEl = box.querySelector('[data-reel-cap]');
+    const subEl = box.querySelector('[data-reel-sub]');
+    const cntEl = box.querySelector('[data-reel-count]');
+    if (capEl) capEl.textContent = activeScene.dataset.sceneCap || '';
+    if (subEl) subEl.textContent = activeScene.dataset.sceneSub || '';
+    if (cntEl) cntEl.textContent = `0${next + 1}/0${scenes.length}`;
+    box.dataset.reelLesson = activeScene.dataset.sceneLesson || '';
+  };
+
+  const startReelLoop = () => {
+    if (reelTimer) { clearInterval(reelTimer); reelTimer = null; }
+    const boxes = Array.from(stage?.querySelectorAll('.khero-reel') || []);
+    if (!boxes.length) return;
+    reelTimer = setInterval(() => {
+      const activeSlide = stage?.querySelector('.hero-slide.khero.active');
+      const activeBox = activeSlide?.querySelector('.khero-reel');
+      if (activeBox) advanceReel(activeBox);
+    }, REEL_MS);
+  };
 
   const setSlide = (next) => {
     if (!banners.length) return;
@@ -1375,9 +1477,15 @@ function renderHome(root) {
     const activeB = banners[state.slideIndex];
     if (track) track.style.transform = `translate3d(-${state.slideIndex * 100}%, 0, 0)`;
     stage.querySelectorAll('.hero-slide').forEach((el, i) => {
-      el.classList.toggle('active', i === state.slideIndex);
-      el.tabIndex = i === state.slideIndex ? 0 : -1;
+      const isAct = i === state.slideIndex;
+      el.classList.toggle('active', isAct);
+      el.tabIndex = isAct ? 0 : -1;
+      if (isAct) {
+        const box = el.querySelector('.khero-reel');
+        if (box) advanceReel(box, 0);
+      }
     });
+    startReelLoop();
     stage.querySelectorAll('[data-dot]').forEach((el, i) => {
       const isAct = i === state.slideIndex;
       el.classList.toggle('active', isAct);
@@ -1410,7 +1518,7 @@ function renderHome(root) {
 
   if (banners.length > 1) {
     const startAuto = () => {
-      stopSlideTimer();
+      if (slideTimer) { clearInterval(slideTimer); slideTimer = null; }
       slideTimer = setInterval(() => setSlide(state.slideIndex + 1), SLIDE_MS);
     };
     const goManual = (next) => {
@@ -1425,6 +1533,7 @@ function renderHome(root) {
     root.querySelectorAll('[data-dot]').forEach((d) => d.addEventListener('click', (e) => { e.stopPropagation(); goManual(Number(d.dataset.dot)); }));
 
     startAuto();
+    startReelLoop();
 
     let touchX = 0;
     stage.addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; }, { passive: true });
@@ -1432,12 +1541,27 @@ function renderHome(root) {
       const dx = e.changedTouches[0].clientX - touchX;
       if (Math.abs(dx) > 42) goManual(state.slideIndex + (dx < 0 ? 1 : -1));
     }, { passive: true });
+  } else {
+    startReelLoop();
   }
 
   root.querySelectorAll('.hero-slide').forEach((el) => {
     const go = () => navigateLink(el.dataset.link, el.dataset.newTab === '1');
     el.addEventListener('click', go);
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+  });
+
+  // Clicking the live subject motion clip opens that exact topic's lesson modal directly
+  root.querySelectorAll('.khero-reel').forEach((box) => {
+    const openReelLesson = (e) => {
+      e.stopPropagation();
+      const targetId = box.dataset.reelLesson;
+      const found = (state.data.lessons || []).find((x) => String(x.id) === String(targetId));
+      if (found) openLessonModal(found);
+      else navigateLink('#lessons', false);
+    };
+    box.addEventListener('click', openReelLesson);
+    box.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openReelLesson(e); } });
   });
 
   // Interactive floating glass sub-topic chips inside kinetic hero slides
