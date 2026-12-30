@@ -38,7 +38,7 @@ const KINETIC_HERO_PRESETS = {
   civic: {
     theme: 'civic',
     bg: 'assets/banners/bg-civic.jpg?v=1',
-    portrait: 'assets/banners/cutout-civic.png?v=1',
+    portrait: 'assets/banners/cutout-civic.png?v=2',
     ghost: 'CIVIC',
     eyebrow: '01 · ห้องเรียนสังคมศึกษา',
     loc: 'สัปปายะสภาสถาน · รัฐสภาไทย',
@@ -47,9 +47,9 @@ const KINETIC_HERO_PRESETS = {
     roleLabel: 'ครูผู้สอน · วิชาหน้าที่พลเมือง',
     courseId: 'cs_civic',
     floats: [
-      { slot: 'f1', icon: 'scales', label: 'ความยุติธรรม', sub: 'กฎหมายและสิทธิ' },
-      { slot: 'f2', icon: 'constitution', label: 'รัฐธรรมนูญ', sub: 'หน้าที่พลเมืองดี' },
-      { slot: 'f3', icon: 'ballot', label: 'ประชาธิปไตย', sub: 'การมีส่วนร่วม' },
+      { slot: 'f1', img: 'assets/banners/float-civic-1.jpg?v=1' },
+      { slot: 'f2', img: 'assets/banners/float-civic-2.jpg?v=1' },
+      { slot: 'f3', img: 'assets/banners/float-civic-3.jpg?v=1' },
     ],
     topics: [
       { id: 'ls_democracy', label: 'ประชาธิปไตย', img: 'assets/banners/lesson-democracy.jpg?v=4' },
@@ -60,7 +60,7 @@ const KINETIC_HERO_PRESETS = {
   social: {
     theme: 'social',
     bg: 'assets/banners/bg-social.jpg?v=1',
-    portrait: 'assets/banners/cutout-social.png?v=1',
+    portrait: 'assets/banners/cutout-social.png?v=2',
     ghost: 'SOCIAL',
     eyebrow: '02 · ห้องเรียนสังคมศึกษา',
     loc: "09°00'N · อุทยานแห่งชาติเขาสก",
@@ -69,9 +69,9 @@ const KINETIC_HERO_PRESETS = {
     roleLabel: 'ครูผู้สอน · วิชาสังคมศึกษา',
     courseId: 'cs_social',
     floats: [
-      { slot: 'f1', icon: 'globe', label: 'ภูมิศาสตร์โลก', sub: 'แผนที่และพิกัด' },
-      { slot: 'f2', icon: 'econ', label: 'เศรษฐศาสตร์', sub: 'ทรัพยากรและการเงิน' },
-      { slot: 'f3', icon: 'compass', label: 'สิ่งแวดล้อม', sub: 'สมดุลธรรมชาติ' },
+      { slot: 'f1', img: 'assets/banners/float-social-1.jpg?v=1' },
+      { slot: 'f2', img: 'assets/banners/float-social-2.jpg?v=1' },
+      { slot: 'f3', img: 'assets/banners/float-social-3.jpg?v=1' },
     ],
     topics: [
       { id: 'ls_economics', label: 'เศรษฐศาสตร์', img: 'assets/banners/lesson-economics.jpg?v=4' },
@@ -81,7 +81,7 @@ const KINETIC_HERO_PRESETS = {
   history: {
     theme: 'history',
     bg: 'assets/banners/bg-history.jpg?v=1',
-    portrait: 'assets/banners/cutout-history.png?v=1',
+    portrait: 'assets/banners/cutout-history.png?v=2',
     ghost: 'HISTORY',
     eyebrow: '03 · ห้องเรียนสังคมศึกษา',
     loc: 'อุทยานประวัติศาสตร์สุโขทัย · UNESCO',
@@ -90,9 +90,9 @@ const KINETIC_HERO_PRESETS = {
     roleLabel: 'ครูผู้สอน · วิชาประวัติศาสตร์',
     courseId: 'cs_history',
     floats: [
-      { slot: 'f1', icon: 'hourglass', label: 'เส้นเวลากาลยุค', sub: 'เหตุการณ์สำคัญ' },
-      { slot: 'f2', icon: 'scroll', label: 'บันทึกประวัติศาสตร์', sub: 'หลักฐานและพงศาวดาร' },
-      { slot: 'f3', icon: 'temple', label: 'อารยธรรมโลก', sub: 'มรดกสู่ศตวรรษที่ 21' },
+      { slot: 'f1', img: 'assets/banners/float-history-1.jpg?v=1' },
+      { slot: 'f2', img: 'assets/banners/float-history-2.jpg?v=1' },
+      { slot: 'f3', img: 'assets/banners/float-history-3.jpg?v=1' },
     ],
     topics: [
       { id: 'ls_hist_world', label: 'เหตุการณ์สำคัญของโลก', img: 'assets/banners/lesson-history-events.jpg?v=4' },
@@ -100,21 +100,6 @@ const KINETIC_HERO_PRESETS = {
     ],
   },
 };
-
-function buildSocialFloatIcon(kind) {
-  const icons = {
-    scales: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v17"/><path d="M8 20h8"/><path d="M4 7h16"/><path d="m6 7-2.5 6a3 3 0 0 0 5 0L6 7Z" fill="currentColor" fill-opacity=".22"/><path d="m18 7-2.5 6a3 3 0 0 0 5 0L18 7Z" fill="currentColor" fill-opacity=".22"/></svg>`,
-    constitution: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="7" rx="1.5" fill="currentColor" fill-opacity=".22"/><path d="M4 13h16l-2.5 4h-11L4 13Z" fill="currentColor" fill-opacity=".18"/><path d="M9 17v3h6v-3"/><path d="M9.5 7.5h5"/></svg>`,
-    ballot: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2" fill="currentColor" fill-opacity=".2"/><path d="M7 11V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v6"/><path d="m9.5 7.5 1.7 1.7 3.3-3.4"/><path d="M7 15h10"/></svg>`,
-    globe: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity=".18"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3.5 9h17"/><path d="M3.5 15h17"/></svg>`,
-    econ: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><rect x="5" y="13" width="3" height="7" rx=".8" fill="currentColor" fill-opacity=".25"/><rect x="10.5" y="9.5" width="3" height="10.5" rx=".8" fill="currentColor" fill-opacity=".25"/><rect x="16" y="6" width="3" height="14" rx=".8" fill="currentColor" fill-opacity=".3"/><path d="m5 10 5-3.5 4 2 5-4.5"/><path d="M16 4h3v3"/></svg>`,
-    compass: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity=".16"/><polygon points="15.8 8.2 13.7 13.7 8.2 15.8 10.3 10.3 15.8 8.2" fill="currentColor" fill-opacity=".38"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>`,
-    hourglass: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12"/><path d="M6 21h12"/><path d="M7 3v3.5a5 5 0 0 0 3.2 4.7L12 12l1.8-.8A5 5 0 0 0 17 6.5V3" fill="currentColor" fill-opacity=".22"/><path d="M7 21v-3.5a5 5 0 0 1 3.2-4.7L12 12l1.8.8A5 5 0 0 1 17 17.5V21" fill="currentColor" fill-opacity=".16"/></svg>`,
-    scroll: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20H5a2 2 0 0 1-2-2v-1h13v1a2 2 0 0 0 2 2H8Z" fill="currentColor" fill-opacity=".22"/><path d="M6 17V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v1h-3v10" fill="currentColor" fill-opacity=".15"/><path d="M9.5 8.5h5"/><path d="M9.5 12h4"/></svg>`,
-    temple: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 9 9h6l-3-6Z" fill="currentColor" fill-opacity=".3"/><path d="M7 13h10l-1-4H8l-1 4Z" fill="currentColor" fill-opacity=".2"/><path d="M5 18h14l-1-5H6l-1 5Z" fill="currentColor" fill-opacity=".16"/><path d="M3 21h18"/></svg>`,
-  };
-  return icons[kind] || icons.globe;
-}
 
 function buildKineticHaloSvg(theme) {
   const accent = theme === 'social' ? '#69d1b2' : theme === 'history' ? '#f2cc80' : '#f0cb78';
@@ -1138,12 +1123,8 @@ function renderHome(root) {
                         <div class="khero-floats" aria-hidden="true">
                           ${(kp.floats || []).map((fl) => `
                             <div class="khero-float-item ${esc(fl.slot)}">
-                              <div class="khero-float-inner">
-                                <span class="khero-float-ic">${buildSocialFloatIcon(fl.icon)}</span>
-                                <span class="khero-float-text">
-                                  <span class="khero-float-lbl">${esc(fl.label)}</span>
-                                  <span class="khero-float-sub">${esc(fl.sub)}</span>
-                                </span>
+                              <div class="khero-float-photo">
+                                <img src="${esc(fl.img)}" alt="" loading="${idx === 0 ? 'eager' : 'lazy'}" />
                               </div>
                             </div>
                           `).join('')}
