@@ -37,83 +37,87 @@ const SCHEDULE_CATS = ['ส่งงาน', 'สอบเก็บคะแน�
 const KINETIC_HERO_PRESETS = {
   civic: {
     theme: 'civic',
+    layout: 'right',
     ghost: 'CIVIC',
-    bg: 'assets/banners/reel-civic-1.jpg?v=1',
-    portrait: 'assets/banners/cutout-civic.png?v=7',
+    bg: 'assets/banners/reel-civic-1.jpg?v=2',
+    portrait: 'assets/banners/cutout-civic.webp?v=1',
     eyebrow: '01 · ห้องเรียนสังคมศึกษา',
     motto: 'พลเมืองยุคใหม่ ใส่ใจประชาธิปไตย',
     tricolor: true,
     subtitle: 'เรียนรู้สิทธิ เสรีภาพ วิถีประชาธิปไตย ความปรองดองสมานฉันท์ และวินัยในตนเอง',
     courseId: 'cs_civic',
     reels: [
-      'assets/banners/reel-civic-1.jpg?v=1',
-      'assets/banners/bg-civic.jpg?v=1',
-      'assets/banners/reel-civic-2.jpg?v=1',
-      'assets/banners/reel-civic-6.jpg?v=1',
-      'assets/banners/reel-civic-4.jpg?v=1',
-      'assets/banners/reel-civic-7.jpg?v=1',
-      'assets/banners/reel-civic-3.jpg?v=1',
-      'assets/banners/reel-civic-5.jpg?v=1',
+      'assets/banners/reel-civic-1.jpg?v=2',
+      'assets/banners/bg-civic.jpg?v=2',
+      'assets/banners/reel-civic-2.jpg?v=2',
+      'assets/banners/reel-civic-6.jpg?v=2',
+      'assets/banners/reel-civic-4.jpg?v=2',
+      'assets/banners/reel-civic-7.jpg?v=2',
+      'assets/banners/reel-civic-3.jpg?v=2',
+      'assets/banners/reel-civic-5.jpg?v=2',
     ],
     topics: [
-      { id: 'ls_democracy', label: 'ประชาธิปไตย', img: 'assets/banners/lesson-democracy.jpg?v=4' },
-      { id: 'ls_harmony', label: 'ความสมานฉันท์', img: 'assets/banners/lesson-harmony.jpg?v=4' },
-      { id: 'ls_discipline', label: 'วินัยในตนเอง', img: 'assets/banners/lesson-discipline.jpg?v=4' },
+      { id: 'ls_democracy', label: 'ประชาธิปไตย', img: 'assets/banners/thumb-democracy.webp?v=1' },
+      { id: 'ls_harmony', label: 'ความสมานฉันท์', img: 'assets/banners/thumb-harmony.webp?v=1' },
+      { id: 'ls_discipline', label: 'วินัยในตนเอง', img: 'assets/banners/thumb-discipline.webp?v=1' },
     ],
   },
   social: {
     theme: 'social',
+    layout: 'center',
     ghost: 'SOCIAL',
-    bg: 'assets/banners/bg-social.jpg?v=1',
-    portrait: 'assets/banners/cutout-social.png?v=6',
+    bg: 'assets/banners/bg-social.jpg?v=2',
+    portrait: 'assets/banners/cutout-social.webp?v=1',
     eyebrow: '02 · ห้องเรียนสังคมศึกษา',
     motto: 'เข้าใจโลก เศรษฐกิจ และสิ่งแวดล้อม',
     tricolor: false,
     subtitle: 'เข้าใจระบบเศรษฐกิจ การจัดการทรัพยากร ภูมิศาสตร์ และสิ่งแวดล้อมของไทยและโลก',
     courseId: 'cs_social',
     reels: [
-      'assets/banners/bg-social.jpg?v=1',
-      'assets/banners/reel-social-1.jpg?v=1',
-      'assets/banners/reel-social-6.jpg?v=1',
-      'assets/banners/reel-social-4.jpg?v=1',
-      'assets/banners/reel-social-2.jpg?v=1',
-      'assets/banners/reel-social-7.jpg?v=1',
-      'assets/banners/reel-social-5.jpg?v=1',
-      'assets/banners/reel-social-3.jpg?v=1',
+      'assets/banners/bg-social.jpg?v=2',
+      'assets/banners/reel-social-1.jpg?v=2',
+      'assets/banners/reel-social-6.jpg?v=2',
+      'assets/banners/reel-social-4.jpg?v=2',
+      'assets/banners/reel-social-2.jpg?v=2',
+      'assets/banners/reel-social-7.jpg?v=2',
+      'assets/banners/reel-social-5.jpg?v=2',
+      'assets/banners/reel-social-3.jpg?v=2',
     ],
     topics: [
-      { id: 'ls_economics', label: 'เศรษฐศาสตร์', img: 'assets/banners/lesson-economics.jpg?v=4' },
-      { id: 'ls_geography', label: 'ภูมิศาสตร์', img: 'assets/banners/lesson-geography.jpg?v=4' },
+      { id: 'ls_economics', label: 'เศรษฐศาสตร์', img: 'assets/banners/thumb-economics.webp?v=1' },
+      { id: 'ls_geography', label: 'ภูมิศาสตร์', img: 'assets/banners/thumb-geography.webp?v=1' },
     ],
   },
   history: {
     theme: 'history',
+    layout: 'left',
     ghost: 'HISTORY',
-    bg: 'assets/banners/bg-history.jpg?v=1',
-    portrait: 'assets/banners/cutout-history.png?v=6',
+    bg: 'assets/banners/bg-history.jpg?v=2',
+    portrait: 'assets/banners/cutout-history.webp?v=1',
     eyebrow: '03 · ห้องเรียนสังคมศึกษา',
     motto: 'เรียนรู้อดีต เชื่อมโยงโลกปัจจุบัน',
     tricolor: false,
     subtitle: 'ย้อนรอยจุดเปลี่ยนอารยธรรมสำคัญของโลก เชื่อมโยงสู่คริสต์ศตวรรษที่ 21',
     courseId: 'cs_history',
     reels: [
-      'assets/banners/bg-history.jpg?v=1',
-      'assets/banners/reel-history-1.jpg?v=1',
-      'assets/banners/reel-history-5.jpg?v=1',
-      'assets/banners/reel-history-4.jpg?v=1',
-      'assets/banners/reel-history-6.jpg?v=1',
-      'assets/banners/reel-history-2.jpg?v=1',
-      'assets/banners/reel-history-7.jpg?v=1',
-      'assets/banners/reel-history-3.jpg?v=1',
+      'assets/banners/bg-history.jpg?v=2',
+      'assets/banners/reel-history-1.jpg?v=2',
+      'assets/banners/reel-history-5.jpg?v=2',
+      'assets/banners/reel-history-4.jpg?v=2',
+      'assets/banners/reel-history-6.jpg?v=2',
+      'assets/banners/reel-history-2.jpg?v=2',
+      'assets/banners/reel-history-7.jpg?v=2',
+      'assets/banners/reel-history-3.jpg?v=2',
     ],
     topics: [
-      { id: 'ls_hist_world', label: 'เหตุการณ์สำคัญของโลก', img: 'assets/banners/lesson-history-events.jpg?v=4' },
-      { id: 'ls_hist_21c', label: 'คริสต์ศตวรรษที่ 21', img: 'assets/banners/lesson-history-21c.jpg?v=4' },
+      { id: 'ls_hist_world', label: 'เหตุการณ์สำคัญของโลก', img: 'assets/banners/thumb-history-events.webp?v=1' },
+      { id: 'ls_hist_21c', label: 'คริสต์ศตวรรษที่ 21', img: 'assets/banners/thumb-history-21c.webp?v=1' },
     ],
   },
 };
 
 const heroBgPreloadCache = new Map();
+const heroBgReadyUrls = new Set();
 let preloadQueueToken = 0;
 
 function preloadHeroBgList(urls = []) {
@@ -125,8 +129,18 @@ function preloadHeroBgList(urls = []) {
     if (heroBgPreloadCache.has(url)) { loadNext(idx + 1); return; }
     const im = new Image();
     im.decoding = 'async';
-    im.onload = () => setTimeout(() => loadNext(idx + 1), 120);
-    im.onerror = () => setTimeout(() => loadNext(idx + 1), 120);
+    const done = (ok) => {
+      if (ok) heroBgReadyUrls.add(url);
+      setTimeout(() => loadNext(idx + 1), 110);
+    };
+    im.onload = () => {
+      if (typeof im.decode === 'function') {
+        im.decode().then(() => done(true)).catch(() => done(true));
+      } else {
+        done(true);
+      }
+    };
+    im.onerror = () => done(false);
     im.src = url;
     heroBgPreloadCache.set(url, im);
   };
@@ -625,6 +639,7 @@ const state = {
 
 let slideTimer = null;
 let reelTimer = null;
+let heroObserver = null;
 
 function saveLocal() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data)); } catch { /* quota */ }
@@ -892,6 +907,7 @@ function positionNavSlider() {
 function stopSlideTimer() {
   if (slideTimer) { clearInterval(slideTimer); slideTimer = null; }
   if (reelTimer) { clearInterval(reelTimer); reelTimer = null; }
+  if (heroObserver) { heroObserver.disconnect(); heroObserver = null; }
 }
 
 function render() {
@@ -1130,9 +1146,66 @@ function renderHome(root) {
                   const kp = resolveKineticPreset(b);
                   if (kp) {
                     const firstBg = (kp.reels && kp.reels[0]) || kp.bg;
+                    const layout = kp.layout || 'right';
+                    const eyebrowHtml = `
+                      <div class="khero-eyebrow khero-stagger d1">
+                        ${kp.tricolor ? '<span class="khero-tricolor" aria-hidden="true"><i></i><i></i><i></i></span>' : '<span class="khero-dot" aria-hidden="true"></span>'}
+                        <span>${esc(kp.eyebrow)}</span>
+                      </div>
+                    `;
+                    const titleHtml = `<h1 class="khero-title khero-stagger d2">${formatHeroTitle(b.title)}</h1>`;
+                    const mottoHtml = kp.motto ? `
+                      <div class="khero-motto-row khero-stagger d2">
+                        <span class="khero-gold-rule" aria-hidden="true"></span>
+                        <span class="khero-script"><span class="khero-script-orn" aria-hidden="true">✦</span><span>${esc(kp.motto)}</span></span>
+                      </div>
+                    ` : '';
+                    const subHtml = `<p class="khero-sub khero-stagger d2">${esc(b.subtitle || kp.subtitle)}</p>`;
+                    const topicsHtml = `
+                      <div class="khero-topics khero-stagger d3">
+                        ${kp.topics.map((t) => `
+                          <button type="button" class="khero-topic-chip" data-hero-lesson="${esc(t.id)}" title="เปิดหัวข้อ ${esc(t.label)}">
+                            <img src="${esc(t.img)}" alt="" width="24" height="24" loading="eager" decoding="async" />
+                            <span>${esc(t.label)}</span>
+                          </button>
+                        `).join('')}
+                      </div>
+                    `;
+                    const ctaHtml = `
+                      <div class="khero-actions khero-stagger d4">
+                        <span class="khero-cta">
+                          <span>${esc(b.cta_label || 'เข้าเรียนวิชานี้')}</span>
+                          <span class="khero-cta-ic">${ic(b.open_new_tab ? 'ext' : 'arrow', 'ic-sm')}</span>
+                        </span>
+                      </div>
+                    `;
+                    const copyHtml = layout === 'center'
+                      ? `
+                        <div class="khero-copy khero-copy-left">
+                          ${eyebrowHtml}
+                          ${titleHtml}
+                          ${mottoHtml}
+                        </div>
+                        <div class="khero-copy khero-copy-right">
+                          ${subHtml}
+                          ${topicsHtml}
+                          ${ctaHtml}
+                        </div>
+                      `
+                      : `
+                        <div class="khero-copy">
+                          ${eyebrowHtml}
+                          ${titleHtml}
+                          ${mottoHtml}
+                          ${subHtml}
+                          ${topicsHtml}
+                          ${ctaHtml}
+                        </div>
+                      `;
                     return `
                       <div class="hero-slide khero ${idx === state.slideIndex ? 'active' : ''}"
                            data-ktheme="${esc(kp.theme)}"
+                           data-klayout="${esc(layout)}"
                            data-kkey="${esc(kp.theme)}"
                            data-slide-idx="${idx}"
                            data-reel-idx="0"
@@ -1157,39 +1230,7 @@ function renderHome(root) {
                           <img class="khero-portrait" src="${esc(kp.portrait)}" alt="${esc(s.teacher_name || 'คุณครูผู้สอน')}" loading="eager" decoding="async" />
                         </div>
 
-                        <div class="khero-copy">
-                          <div class="khero-eyebrow khero-stagger d1">
-                            ${kp.tricolor ? '<span class="khero-tricolor" aria-hidden="true"><i></i><i></i><i></i></span>' : '<span class="khero-dot" aria-hidden="true"></span>'}
-                            <span>${esc(kp.eyebrow)}</span>
-                          </div>
-
-                          <h1 class="khero-title khero-stagger d2">${formatHeroTitle(b.title)}</h1>
-
-                          ${kp.motto ? `
-                            <div class="khero-motto-row khero-stagger d2">
-                              <span class="khero-gold-rule" aria-hidden="true"></span>
-                              <span class="khero-script"><span class="khero-script-orn" aria-hidden="true">✦</span><span>${esc(kp.motto)}</span></span>
-                            </div>
-                          ` : ''}
-
-                          <p class="khero-sub khero-stagger d2">${esc(b.subtitle || kp.subtitle)}</p>
-
-                          <div class="khero-topics khero-stagger d3">
-                            ${kp.topics.map((t) => `
-                              <button type="button" class="khero-topic-chip" data-hero-lesson="${esc(t.id)}" title="เปิดหัวข้อ ${esc(t.label)}">
-                                <img src="${esc(t.img)}" alt="" loading="eager" decoding="async" />
-                                <span>${esc(t.label)}</span>
-                              </button>
-                            `).join('')}
-                          </div>
-
-                          <div class="khero-actions khero-stagger d4">
-                            <span class="khero-cta">
-                              <span>${esc(b.cta_label || 'เข้าเรียนวิชานี้')}</span>
-                              <span class="khero-cta-ic">${ic(b.open_new_tab ? 'ext' : 'arrow', 'ic-sm')}</span>
-                            </span>
-                          </div>
-                        </div>
+                        ${copyHtml}
                       </div>
                     `;
                   }
@@ -1452,11 +1493,20 @@ function renderHome(root) {
     card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
   });
 
-  // Always-Playing Horizontal Auto-Sliding Hero Carousel + Ultra-Light Background Switcher
+  // Always-Playing Horizontal Auto-Sliding Hero Carousel + Zero-Lag Viewport-Aware Background Switcher
   const SLIDE_MS = 10500;
   const REEL_MS = 650;
   const stage = root.querySelector('#hero-stage');
   const track = root.querySelector('#hero-track');
+  let heroInView = true;
+
+  if (stage && typeof IntersectionObserver === 'function') {
+    if (heroObserver) heroObserver.disconnect();
+    heroObserver = new IntersectionObserver((entries) => {
+      heroInView = Boolean(entries[0]?.isIntersecting);
+    }, { threshold: 0.05 });
+    heroObserver.observe(stage);
+  }
 
   const preloadSlideReels = (slideEl) => {
     const key = slideEl?.dataset?.kkey;
@@ -1482,7 +1532,7 @@ function renderHome(root) {
       const candidate = (cur + step) % reels.length;
       const url = reels[candidate];
       const cached = heroBgPreloadCache.get(url);
-      if (cached && cached.complete && cached.naturalWidth > 0) {
+      if (heroBgReadyUrls.has(url) || (cached && cached.complete && cached.naturalWidth > 0)) {
         slideEl.dataset.reelIdx = String(candidate);
         bgImg.src = url;
         return;
@@ -1495,9 +1545,9 @@ function renderHome(root) {
     const kSlides = Array.from(stage?.querySelectorAll('.hero-slide.khero') || []);
     if (!kSlides.length) return;
     const activeSlide = stage?.querySelector('.hero-slide.khero.active') || kSlides[0];
-    setTimeout(() => preloadSlideReels(activeSlide), 150);
+    setTimeout(() => preloadSlideReels(activeSlide), 140);
     reelTimer = setInterval(() => {
-      if (document.hidden) return;
+      if (document.hidden || !heroInView) return;
       const curSlide = stage?.querySelector('.hero-slide.khero.active');
       if (curSlide) advanceBg(curSlide);
     }, REEL_MS);
@@ -1552,7 +1602,7 @@ function renderHome(root) {
     const startAuto = () => {
       if (slideTimer) { clearInterval(slideTimer); slideTimer = null; }
       slideTimer = setInterval(() => {
-        if (!document.hidden) setSlide(state.slideIndex + 1);
+        if (!document.hidden && heroInView) setSlide(state.slideIndex + 1);
       }, SLIDE_MS);
     };
     const goManual = (next) => {
