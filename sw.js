@@ -1,11 +1,11 @@
 /* Teacher Portal PWA Service Worker — Smart Network-First Shell + Permanent AI Model Cache */
-const CACHE_NAME = 'tp-portal-pwa-v21';
+const CACHE_NAME = 'tp-portal-pwa-v22';
 const MODEL_CACHE = 'tp-face-models-v1';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './style.css?v=30',
-  './app.js?v=34',
+  './style.css?v=31',
+  './app.js?v=35',
   './manifest.webmanifest',
   './icons/icon.svg',
   './lib/qrcode.mjs',

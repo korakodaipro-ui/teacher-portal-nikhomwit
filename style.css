@@ -2701,10 +2701,13 @@ html[data-mode="dark"] .hero-tab.active { background: var(--surface); color: var
 
 .att-ld-fill {
   height: 100%;
-  width: 0%;
+  width: 100%;
   border-radius: 999px;
   background: var(--pri-grad);
-  transition: width .24s var(--ease);
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform .22s var(--ease);
+  will-change: transform;
 }
 
 /* Main 2-column workspace */
@@ -2721,6 +2724,7 @@ html[data-mode="dark"] .hero-tab.active { background: var(--surface); color: var
   display: grid;
   gap: 13px;
   min-width: 0;
+  contain: layout style;
 }
 
 .att-cam-topbar {
@@ -3000,9 +3004,13 @@ html[data-mode="dark"] .hero-tab.active { background: var(--surface); color: var
 
 .att-prog-fill {
   height: 100%;
+  width: 100%;
   border-radius: 999px;
   background: linear-gradient(90deg, #4483a3 0%, #3d8368 100%);
-  transition: width .28s var(--ease);
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform .24s var(--ease);
+  will-change: transform;
 }
 
 .att-roster-tools {
@@ -3049,7 +3057,8 @@ html[data-mode="dark"] .hero-tab.active { background: var(--surface); color: var
   overscroll-behavior: contain;
 }
 
-.att-stu-row {
+.att-stu-row,
+.stu-row {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -3058,9 +3067,12 @@ html[data-mode="dark"] .hero-tab.active { background: var(--surface); color: var
   border: 1px solid var(--line);
   background: var(--surface);
   transition: border-color .15s var(--ease), background .15s var(--ease);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 58px;
 }
 
-.att-stu-row:hover {
+.att-stu-row:hover,
+.stu-row:hover {
   border-color: var(--line-strong);
 }
 
@@ -3125,7 +3137,8 @@ html[data-mode="dark"] .hero-tab.active { background: var(--surface); color: var
   white-space: nowrap;
 }
 
-.att-stu-acts {
+.att-stu-acts,
+.stu-row-acts {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -3165,7 +3178,195 @@ html[data-mode="dark"] .hero-tab.active { background: var(--surface); color: var
   padding: 8px 12px;
 }
 
-/* Dark Mode for Attendance */
+/* Teacher 3-Mode Segmented Switcher */
+.att-mode-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 13px;
+  background: var(--surface-3);
+  border: 1px solid var(--line);
+  width: fit-content;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+
+.att-mode-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 9px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 700;
+  transition: background .16s var(--ease), color .16s var(--ease), box-shadow .16s var(--ease);
+}
+
+.att-mode-tab:hover {
+  color: var(--ink);
+}
+
+.att-mode-tab.active {
+  background: var(--surface);
+  color: var(--pri-deep);
+  box-shadow: var(--sh-1);
+}
+
+/* Pure Student Kiosk View (Ultra-Clean Minimal Scanner Only) */
+.att-kiosk-page {
+  max-width: 600px;
+  margin: 4px auto 0;
+  display: grid;
+  gap: 12px;
+}
+
+.att-kiosk-card-wrap {
+  padding: 18px 20px;
+  display: grid;
+  gap: 12px;
+}
+
+.att-kiosk-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.att-kiosk-title {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -.018em;
+}
+
+.att-kiosk-pickers {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.att-cpill-compact {
+  padding: 6px 12px;
+  font-size: 12.5px;
+}
+
+.att-kiosk-controls {
+  justify-content: center;
+}
+
+.att-kiosk-card-wrap .att-cam-topbar {
+  flex-wrap: nowrap;
+}
+
+.att-kiosk-card-wrap .att-status-pill {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.att-kiosk-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 11px 14px;
+  border-radius: 13px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  font-size: 13.5px;
+  color: var(--ink-2);
+  text-align: center;
+}
+
+.att-kiosk-pulse {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 0 4px rgba(34, 197, 94, .2);
+  flex: 0 0 auto;
+}
+
+.att-kiosk-card {
+  margin-top: 2px;
+}
+
+.att-kiosk-foot {
+  text-align: center;
+  padding-top: 2px;
+}
+
+.att-teacher-link {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 999px;
+  transition: color .15s var(--ease), background .15s var(--ease);
+}
+
+.att-teacher-link:hover {
+  color: var(--pri-deep);
+  background: var(--pri-soft);
+}
+
+/* Teacher Student CRUD Manager Page */
+.stu-mgr-card {
+  padding: 18px 20px;
+  display: grid;
+  gap: 14px;
+  contain: layout style;
+}
+
+.stu-mgr-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.stu-mgr-toolbar .input {
+  min-width: 220px;
+}
+
+.stu-mgr-list {
+  display: grid;
+  gap: 7px;
+}
+
+.stu-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.stu-photo-picker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1px dashed var(--line-strong);
+}
+
+.stu-form-av {
+  width: 60px;
+  height: 60px;
+  border-radius: 14px;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  background: var(--surface-3);
+  flex: 0 0 auto;
+}
+
+/* Dark Mode for Attendance & Student Manager */
 html[data-mode="dark"] .att-cpill:not(.active) {
   background: rgba(255, 255, 255, .04);
   border-color: var(--line);
@@ -3184,11 +3385,20 @@ html[data-mode="dark"] .att-fpill.active {
   border-color: rgba(111, 178, 209, .5);
   color: #bfe6f7;
 }
+html[data-mode="dark"] .att-mode-bar {
+  background: rgba(255, 255, 255, .04);
+  border-color: var(--line);
+}
+html[data-mode="dark"] .att-mode-tab.active {
+  background: var(--surface);
+  color: #bfe6f7;
+}
 html[data-mode="dark"] .att-kpi.info b,
 html[data-mode="dark"] .att-cross-hint {
   color: #a9d9f0;
 }
-html[data-mode="dark"] .att-stu-row {
+html[data-mode="dark"] .att-stu-row,
+html[data-mode="dark"] .stu-row {
   background: rgba(255, 255, 255, .025);
 }
 html[data-mode="dark"] .att-stu-row.st-present {
@@ -3218,8 +3428,12 @@ html[data-mode="dark"] .att-match-card.is-warn {
 html[data-mode="dark"] .att-match-av {
   border-color: rgba(255, 255, 255, .24);
 }
+html[data-mode="dark"] .att-kiosk-hint,
+html[data-mode="dark"] .stu-photo-picker {
+  background: rgba(255, 255, 255, .03);
+}
 
-/* Tablet & Mobile Responsive for Attendance */
+/* Tablet & Mobile Responsive for Attendance & Student Manager */
 @media (max-width: 980px) {
   .att-workspace {
     grid-template-columns: minmax(0, 1fr);
@@ -3230,9 +3444,25 @@ html[data-mode="dark"] .att-match-av {
 }
 
 @media (max-width: 768px) {
-  .att-header {
+  .att-header,
+  .stu-mgr-card {
     padding: 15px 14px;
     gap: 12px;
+  }
+  .att-kiosk-card-wrap {
+    padding: 14px;
+    gap: 10px;
+  }
+  .att-mode-bar {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .att-mode-tab {
+    justify-content: center;
+    text-align: center;
+    padding: 7px 6px;
+    font-size: 11.8px;
   }
   .att-head-actions {
     width: 100%;
@@ -3259,12 +3489,14 @@ html[data-mode="dark"] .att-match-av {
   .att-kpi-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .att-stu-row {
+  .att-stu-row,
+  .stu-row {
     flex-wrap: wrap;
     padding: 9px 10px;
     gap: 8px;
   }
-  .att-stu-acts {
+  .att-stu-acts,
+  .stu-row-acts {
     width: 100%;
     justify-content: flex-end;
     padding-top: 6px;
@@ -3277,8 +3509,14 @@ html[data-mode="dark"] .att-match-av {
   .att-st-btn.cam {
     flex: 0 0 38px;
   }
+  .stu-row-acts .btn {
+    flex: 1 1 0;
+  }
   .att-match-card {
     flex-direction: column;
     align-items: flex-start;
+  }
+  .stu-form-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

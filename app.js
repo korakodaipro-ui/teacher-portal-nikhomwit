@@ -808,6 +808,21 @@ async function syncFromGas(silent = true) {
         localStorage.setItem('tp_attendance_custom_faces_v1', JSON.stringify(map));
       } catch { /* ignore */ }
     }
+    if (Array.isArray(json.student_overrides) && json.student_overrides.length) {
+      try {
+        const localS = JSON.parse(localStorage.getItem('tp_attendance_student_overrides_v1') || '{}');
+        const map = localS && typeof localS === 'object' ? localS : {};
+        json.student_overrides.forEach((st) => {
+          if (!st?.code) return;
+          const prev = map[st.code];
+          if (!prev || Number(st.updated_at || 0) >= Number(prev.updated_at || 0)) map[st.code] = st;
+        });
+        localStorage.setItem('tp_attendance_student_overrides_v1', JSON.stringify(map));
+        if (attendanceMod?.mergeCloudStudentOverrides) {
+          attendanceMod.mergeCloudStudentOverrides(json.student_overrides);
+        }
+      } catch { /* ignore */ }
+    }
 
     saveLocal();
     loadSession();
@@ -883,13 +898,14 @@ function getStats() {
 }
 
 let attendanceCourseParam = '';
+let attendanceRoomParam = '';
 let attendanceMod = null;
 let attendanceModPromise = null;
 
 function loadAttendanceMod() {
   if (attendanceMod) return Promise.resolve(attendanceMod);
   if (!attendanceModPromise) {
-    attendanceModPromise = import('./attendance.js?v=1').then((m) => {
+    attendanceModPromise = import('./attendance.js?v=2').then((m) => {
       attendanceMod = m;
       return m;
     }).catch((err) => {
@@ -900,16 +916,32 @@ function loadAttendanceMod() {
   return attendanceModPromise;
 }
 
+function buildAttendanceHost() {
+  return {
+    toast,
+    openModal: (title, html, onMount) => openModal(title, html, { large: true, onMount }),
+    closeModal,
+    getCurrentUser: () => state.user,
+    openLogin: () => openAuthModal('login'),
+    pushAttendanceRecord: (rec) => gasPost('upsertAttendance', rec),
+    deleteAttendanceRecord: (id) => gasPost('deleteAttendance', { id }),
+    pushFaceOverride: (item) => gasPost('upsertFaceOverride', item),
+    pushStudentOverride: (item) => gasPost('upsertStudentOverride', item),
+    deleteStudentOverride: (code) => gasPost('deleteStudentOverride', { code }),
+  };
+}
+
 function parseHash() {
   const raw = (window.location.hash || '#home').replace(/^#/, '');
   const [pathPart, queryPart = ''] = raw.split('?');
-  state.route = ['home', 'courses', 'lessons', 'attendance', 'contact', 'admin'].includes(pathPart) ? pathPart : 'home';
+  state.route = ['home', 'courses', 'lessons', 'attendance', 'students', 'contact', 'admin'].includes(pathPart) ? pathPart : 'home';
   const params = new URLSearchParams(queryPart);
   if (state.route === 'lessons' && params.get('course')) {
     state.lessonCourseFilter = params.get('course');
   }
-  if (state.route === 'attendance' && params.get('course')) {
-    attendanceCourseParam = params.get('course');
+  if (state.route === 'attendance') {
+    if (params.get('course')) attendanceCourseParam = params.get('course');
+    if (params.get('room')) attendanceRoomParam = params.get('room');
   }
   const lsId = params.get('lesson');
   if (lsId) {
@@ -955,8 +987,11 @@ function stopSlideTimer() {
   if (slideTimer) { clearInterval(slideTimer); slideTimer = null; }
   if (reelTimer) { clearInterval(reelTimer); reelTimer = null; }
   if (heroObserver) { heroObserver.disconnect(); heroObserver = null; }
-  if (attendanceMod && state.route !== 'attendance') {
-    try { attendanceMod.unmountAttendanceView(); } catch { /* ignore */ }
+  if (attendanceMod) {
+    const keepMounted = state.route === 'attendance' || state.route === 'students' || (state.route === 'admin' && state.adminTab === 'students');
+    if (!keepMounted) {
+      try { attendanceMod.unmountAttendanceView(); } catch { /* ignore */ }
+    }
   }
 }
 
@@ -1108,7 +1143,7 @@ function render() {
   document.getElementById('btn-logout')?.addEventListener('click', () => {
     saveSession(null);
     toast('ออกจากระบบเรียบร้อยแล้ว');
-    if (state.route === 'admin') window.location.hash = '#home';
+    if (state.route === 'admin' || state.route === 'students') window.location.hash = '#home';
     else render();
   });
 
@@ -1117,24 +1152,43 @@ function render() {
   else if (state.route === 'courses') renderCourses(view);
   else if (state.route === 'lessons') renderLessons(view);
   else if (state.route === 'attendance') {
-    view.innerHTML = '<div class="card" style="padding:36px;text-align:center;"><b>กำลังเปิดระบบสแกนหน้าเช็คชื่อ…</b><p class="muted sm" style="margin-top:6px;">InsightFace 106 จุด + ArcFace 512 มิติ (13 ห้องเรียน · 491 คน)</p></div>';
+    view.innerHTML = '<div class="card" style="padding:36px;text-align:center;"><b>กำลังเปิดระบบสแกนหน้าเช็คชื่อ…</b><p class="muted sm" style="margin-top:6px;">InsightFace 106 จุด + ArcFace 512 มิติ</p></div>';
     const reqCourse = attendanceCourseParam;
+    const reqRoom = attendanceRoomParam;
     attendanceCourseParam = '';
+    attendanceRoomParam = '';
     loadAttendanceMod().then((mod) => {
       if (state.route !== 'attendance') return;
-      mod.mountAttendanceView(view, {
-        toast,
-        openModal: (title, html, onMount) => openModal(title, html, { large: true, onMount }),
-        closeModal,
-        getCurrentUser: () => state.user,
-        pushAttendanceRecord: (rec) => gasPost('upsertAttendance', rec),
-        deleteAttendanceRecord: (id) => gasPost('deleteAttendance', { id }),
-        pushFaceOverride: (item) => gasPost('upsertFaceOverride', item),
-      }, reqCourse);
+      mod.mountAttendanceView(view, buildAttendanceHost(), reqCourse, reqRoom);
     }).catch((err) => {
       console.error('Failed to load attendance module:', err);
       view.innerHTML = '<div class="card" style="padding:32px;text-align:center;"><b>ไม่สามารถโหลดระบบเช็คชื่อได้</b><p class="muted sm">กรุณารีเฟรชหน้าเว็บแล้วลองอีกครั้ง</p></div>';
     });
+  }
+  else if (state.route === 'students') {
+    if (!isAdmin) {
+      view.innerHTML = `
+        <div class="card" style="padding:38px 24px;text-align:center;max-width:480px;margin:24px auto;">
+          <div style="font-size:32px;margin-bottom:8px;">👩‍🏫</div>
+          <h2 style="font-size:20px;margin-bottom:6px;">หน้าจัดการรายชื่อนักเรียน (สำหรับคุณครู)</h2>
+          <p class="muted sm" style="margin-bottom:16px;">กรุณาเข้าสู่ระบบด้วยบัญชีคุณครูเพื่อเพิ่ม แก้ไข หรือลบรายชื่อนักเรียน</p>
+          <div class="row-wrap" style="justify-content:center;gap:8px;">
+            <button type="button" class="btn primary" id="stu-guard-login">เข้าสู่ระบบคุณครู</button>
+            <a href="#attendance" class="btn soft">ไปหน้าสแกนเช็คชื่อ</a>
+          </div>
+        </div>
+      `;
+      view.querySelector('#stu-guard-login')?.addEventListener('click', () => openAuthModal('login'));
+    } else {
+      view.innerHTML = '<div class="card" style="padding:36px;text-align:center;"><b>กำลังเปิดหน้าจัดการรายชื่อนักเรียน…</b></div>';
+      loadAttendanceMod().then((mod) => {
+        if (state.route !== 'students') return;
+        mod.mountStudentsView(view, buildAttendanceHost(), { embedded: false });
+      }).catch((err) => {
+        console.error('Failed to load students manager:', err);
+        view.innerHTML = '<div class="card" style="padding:32px;text-align:center;"><b>ไม่สามารถโหลดรายชื่อนักเรียนได้</b></div>';
+      });
+    }
   }
   else if (state.route === 'contact') renderContact(view);
   else if (state.route === 'admin') renderAdmin(view);
@@ -1186,6 +1240,7 @@ function renderHome(root) {
             ${ic('shield', 'ic-sm')} โหมดคุณครู (ทางลัดเพิ่มข้อมูล)
           </span>
           <div class="row-wrap" style="gap:7px;">
+            <a href="#students" class="btn xs soft">${ic('users', 'ic-sm')} จัดการนักเรียน (เพิ่ม/ลบ)</a>
             <button type="button" class="btn xs primary" id="qb-banner">${ic('image', 'ic-sm')} + เพิ่มรูปแบนเนอร์</button>
             <button type="button" class="btn xs" id="qb-lesson">${ic('slides', 'ic-sm')} + เพิ่มเนื้อหา / สไลด์</button>
             <button type="button" class="btn xs" id="qb-schedule">${ic('calendar', 'ic-sm')} + เพิ่มกำหนดการ</button>
@@ -1382,7 +1437,7 @@ function renderHome(root) {
 
       <!-- 2. FOUR BENTO SUMMARY / FEATURE CARDS -->
       <section class="kpi-grid" aria-label="สรุปข้อมูลสำคัญ">
-        <a href="#courses" class="kpi-card">
+        <a href="${isAdmin ? '#students' : '#attendance'}" class="kpi-card">
           <div class="kpi-top">
             <div class="kpi-icon c-pri">${ic('users', 'ic-lg')}</div>
             <span class="kpi-go">${ic('chev-r', 'ic-sm')}</span>
@@ -1390,7 +1445,7 @@ function renderHome(root) {
           <div>
             <div class="kpi-label">นักเรียนทั้งหมด</div>
             <div class="kpi-val num">${fmtNum(stats.studentsCount)}<span>คน</span></div>
-            <div class="kpi-sub">สมัครสมาชิกในระบบ ${fmtNum(stats.regStudents)} คน</div>
+            <div class="kpi-sub">${isAdmin ? 'จัดการรายชื่อ 13 ห้อง (เพิ่ม/ลบได้)' : 'สแกนหน้าเช็คชื่อ 13 ห้อง'}</div>
           </div>
         </a>
 
@@ -2428,8 +2483,11 @@ function openAuthModal(defaultTab = 'login') {
       saveSession(found);
       closeModal();
       toast(`ยินดีต้อนรับ ${found.display_name}`);
-      if (found.role === 'admin') window.location.hash = '#admin';
-      else render();
+      if (found.role === 'admin' && state.route !== 'attendance' && state.route !== 'students') {
+        window.location.hash = '#admin';
+      } else {
+        render();
+      }
     });
 
     root.querySelector('#register-form')?.addEventListener('submit', async (e) => {
@@ -2518,11 +2576,12 @@ function renderAdmin(root) {
     { id: 'banners', label: `แบนเนอร์ (${d.banners.length})`, icon: 'image' },
     { id: 'courses', label: `รายวิชา (${d.courses.length})`, icon: 'list' },
     { id: 'lessons', label: `เนื้อหา & สไลด์ (${d.lessons.length})`, icon: 'slides' },
+    { id: 'students', label: 'นักเรียน (13 ห้อง)', icon: 'users' },
     { id: 'schedules', label: `กำหนดการ (${schedCount})`, icon: 'calendar' },
     { id: 'announcements', label: `ประกาศ (${d.announcements.length})`, icon: 'megaphone' },
     { id: 'settings', label: 'ตั้งค่า & Google Sheets', icon: 'sheet' },
     { id: 'messages', label: `ข้อความ${unread ? ` (${unread})` : ''}`, icon: 'msg' },
-    { id: 'users', label: `ผู้ใช้ (${d.users.length})`, icon: 'users' },
+    { id: 'users', label: `ผู้ใช้ (${d.users.length})`, icon: 'user' },
   ];
 
   root.innerHTML = `
@@ -2532,7 +2591,7 @@ function renderAdmin(root) {
           <h1 style="font-size:23px;font-weight:800;display:flex;align-items:center;gap:9px;">
             <span style="color:var(--pri);display:inline-flex;">${ic('shield', 'ic-lg')}</span> ระบบหลังบ้านคุณครู
           </h1>
-          <p class="muted" style="margin-top:3px;">เพิ่มรูปแบนเนอร์ ฝังสไลด์ แนบวิดีโอ/ใบงาน/แบบทดสอบ ตั้งกำหนดการสอบ และเชื่อมต่อ Google Sheets</p>
+          <p class="muted" style="margin-top:3px;">เพิ่มรูปแบนเนอร์ ฝังสไลด์ จัดการรายชื่อนักเรียน 13 ห้อง ตั้งกำหนดการสอบ และเชื่อมต่อ Google Sheets</p>
         </div>
         <div class="row">
           ${state.gasUrl ? `<button type="button" class="btn sm" id="adm-sync-now">${ic('refresh', 'ic-sm')} ซิงก์ตอนนี้</button>` : ''}
@@ -2559,6 +2618,15 @@ function renderAdmin(root) {
   if (state.adminTab === 'banners') renderAdminBanners(body);
   else if (state.adminTab === 'courses') renderAdminCourses(body);
   else if (state.adminTab === 'lessons') renderAdminLessons(body);
+  else if (state.adminTab === 'students') {
+    body.innerHTML = '<div class="card" style="padding:32px;text-align:center;"><b>กำลังเปิดฐานข้อมูลนักเรียน 13 ห้อง…</b></div>';
+    loadAttendanceMod().then((mod) => {
+      if (state.route !== 'admin' || state.adminTab !== 'students') return;
+      mod.mountStudentsView(body, buildAttendanceHost(), { embedded: true });
+    }).catch(() => {
+      body.innerHTML = '<div class="empty-box">ไม่สามารถโหลดรายชื่อนักเรียนได้</div>';
+    });
+  }
   else if (state.adminTab === 'schedules') renderAdminSchedules(body);
   else if (state.adminTab === 'announcements') renderAdminAnnouncements(body);
   else if (state.adminTab === 'settings') renderAdminSettings(body);

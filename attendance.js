@@ -36,8 +36,14 @@ export const ATTENDANCE_COURSES = [
   },
 ];
 
+export const ALL_TEACHER_ROOMS = [
+  'ม.3/2', 'ม.3/5', 'ม.3/8', 'ม.3/10',
+  'ม.5/1', 'ม.5/2', 'ม.5/3', 'ม.5/4', 'ม.5/5', 'ม.5/6', 'ม.5/7', 'ม.5/8', 'ม.5/9',
+];
+
 const ATT_LS_KEY = 'tp_attendance_logs_v1';
 const ATT_FACE_LS_KEY = 'tp_attendance_custom_faces_v1';
+const ATT_STU_OVERRIDES_LS_KEY = 'tp_attendance_student_overrides_v1';
 const ATT_PREFS_LS_KEY = 'tp_attendance_prefs_v1';
 
 const DB_VAULT_KEY = ['710', '744'].join('');
@@ -221,7 +227,7 @@ let dbPromise = null;
 
 let avatarRawBuf = null;
 let avatarSlices = null;
-let avatarObjectUrls = [];
+const baseAvatarUrlCache = new Map();
 const pbkdfKeyCache = new Map();
 
 let arcMuFull = null;
@@ -388,41 +394,212 @@ export function mergeCloudFaceOverrides(list = []) {
   }
 }
 
+export function getStudentOverrides() {
+  const raw = LS.get(ATT_STU_OVERRIDES_LS_KEY, {});
+  return raw && typeof raw === 'object' ? raw : {};
+}
+
+function setStudentOverrides(map) {
+  LS.set(ATT_STU_OVERRIDES_LS_KEY, map);
+}
+
+export function mergeCloudStudentOverrides(list = []) {
+  if (!Array.isArray(list) || !list.length) return;
+  const map = getStudentOverrides();
+  let changed = false;
+  for (const item of list) {
+    const code = String(item?.code || '').trim();
+    if (!code) continue;
+    const prev = map[code];
+    const ts = Number(item.updated_at || 0);
+    if (!prev || ts >= Number(prev.updated_at || 0)) {
+      map[code] = {
+        code,
+        no: item.no === '' || item.no == null ? null : Number(item.no),
+        name: String(item.name || '').trim(),
+        room: String(item.room || '').trim(),
+        deleted: Boolean(item.deleted),
+        custom: Boolean(item.custom),
+        photo: item.photo || prev?.photo || '',
+        updated_at: ts || Date.now(),
+      };
+      changed = true;
+    }
+  }
+  if (changed) {
+    setStudentOverrides(map);
+    if (rosterReady) rebuildStudentIndex(null);
+  }
+}
+
+export function getActiveStudentCountEstimate() {
+  const baseCount = baseStudents.length || 491;
+  const ovs = getStudentOverrides();
+  let delta = 0;
+  const baseSet = baseStudents.length ? new Set(baseStudents.map((b) => b.code)) : null;
+  for (const ov of Object.values(ovs)) {
+    if (!ov?.code) continue;
+    const isBase = baseSet ? baseSet.has(ov.code) : !ov.custom;
+    if (ov.deleted && isBase) delta--;
+    else if (!ov.deleted && !isBase) delta++;
+  }
+  return Math.max(0, baseCount + delta);
+}
+
+function getDeletedBaseStudents() {
+  const ovs = getStudentOverrides();
+  return baseStudents.filter((b) => ovs[b.code]?.deleted);
+}
+
+function saveStudentRecord({ code, no, name, room, photo = '' }, { isNew = false } = {}) {
+  const cleanCode = String(code || '').trim();
+  const cleanName = String(name || '').trim();
+  const cleanRoom = String(room || '').trim();
+  const cleanNo = no === '' || no == null || Number.isNaN(Number(no)) ? null : Number(no);
+  const map = getStudentOverrides();
+  const isBase = baseStudents.some((b) => b.code === cleanCode);
+  const prev = map[cleanCode] || {};
+  const item = {
+    code: cleanCode,
+    no: cleanNo,
+    name: cleanName,
+    room: cleanRoom,
+    deleted: false,
+    custom: isNew ? !isBase : Boolean(prev.custom && !isBase),
+    photo: photo || prev.photo || '',
+    updated_at: Date.now(),
+  };
+  map[cleanCode] = item;
+  setStudentOverrides(map);
+  rebuildStudentIndex(null);
+  activeHost?.pushStudentOverride?.(item);
+  return byCode.get(cleanCode);
+}
+
+function deleteStudentRecord(code) {
+  const cleanCode = String(code || '').trim();
+  if (!cleanCode) return;
+  const map = getStudentOverrides();
+  const isBase = baseStudents.some((b) => b.code === cleanCode);
+  if (isBase) {
+    const baseStu = baseStudents.find((b) => b.code === cleanCode);
+    const item = {
+      code: cleanCode,
+      no: baseStu?.no ?? null,
+      name: baseStu?.name || '',
+      room: baseStu?.room || '',
+      deleted: true,
+      custom: false,
+      photo: '',
+      updated_at: Date.now(),
+    };
+    map[cleanCode] = item;
+    setStudentOverrides(map);
+    activeHost?.pushStudentOverride?.(item);
+  } else {
+    delete map[cleanCode];
+    setStudentOverrides(map);
+    activeHost?.deleteStudentOverride?.(cleanCode);
+    // Clean up custom face entry for deleted custom student
+    const faces = getCustomFaces();
+    if (faces[cleanCode]) {
+      delete faces[cleanCode];
+      setCustomFaces(faces);
+    }
+  }
+  rebuildStudentIndex(null);
+}
+
+function restoreDeletedStudent(code) {
+  const cleanCode = String(code || '').trim();
+  if (!cleanCode) return;
+  const map = getStudentOverrides();
+  if (map[cleanCode]) {
+    delete map[cleanCode];
+    setStudentOverrides(map);
+    activeHost?.deleteStudentOverride?.(cleanCode);
+    rebuildStudentIndex(null);
+  }
+}
+
 function avatarUrlOf(s) {
   if (!s) return AVATAR_FALLBACK;
   if (s.photo && (s.photo.startsWith('data:') || s.photo.startsWith('blob:') || s.photo.startsWith('http'))) return s.photo;
   const idx = s._baseIdx;
-  if (idx != null && avatarRawBuf && avatarSlices) {
-    const off = avatarSlices[idx * 2];
-    const len = avatarSlices[idx * 2 + 1];
-    if (len > 0) {
-      const blob = new Blob([new Uint8Array(avatarRawBuf, off, len)], { type: 'image/jpeg' });
-      const u = URL.createObjectURL(blob);
-      avatarObjectUrls.push(u);
-      s.photo = u;
-      return u;
+  if (idx != null) {
+    const cached = baseAvatarUrlCache.get(idx);
+    if (cached) return cached;
+    if (avatarRawBuf && avatarSlices) {
+      const off = avatarSlices[idx * 2];
+      const len = avatarSlices[idx * 2 + 1];
+      if (len > 0) {
+        const blob = new Blob([new Uint8Array(avatarRawBuf, off, len)], { type: 'image/jpeg' });
+        const u = URL.createObjectURL(blob);
+        baseAvatarUrlCache.set(idx, u);
+        return u;
+      }
     }
   }
   return AVATAR_FALLBACK;
 }
 
 function rebuildStudentIndex(cachedCohort = null) {
-  const custom = getCustomFaces();
+  const customFaces = getCustomFaces();
+  const overrides = getStudentOverrides();
   byCode = new Map();
-  students = baseStudents.map((b) => {
-    const extra = custom[b.code];
-    const s = extra ? {
+  const nextStudents = [];
+  const seenBaseCodes = new Set();
+
+  for (let i = 0; i < baseStudents.length; i++) {
+    const b = baseStudents[i];
+    seenBaseCodes.add(b.code);
+    const ov = overrides[b.code];
+    if (ov?.deleted) continue;
+    const extra = customFaces[b.code];
+    const s = {
       ...b,
-      photo: extra.photo || b.photo,
-      d: [...(b.d || []), ...(extra.d || [])],
-      w: [...(b.w || []), ...(extra.w || [])],
-      u: [...(b.u || []), ...(extra.u || [])],
-      g: extra.g || b.g,
-      _hasCustom: true,
-    } : { ...b };
+      name: (ov && ov.name) ? ov.name : b.name,
+      room: (ov && ov.room) ? ov.room : b.room,
+      no: (ov && ov.no !== undefined) ? ov.no : b.no,
+      photo: extra?.photo || ov?.photo || b.photo || '',
+      d: extra?.d?.length ? [...(b.d || []), ...extra.d] : (b.d || []),
+      w: extra?.w?.length ? [...(b.w || []), ...extra.w] : (b.w || []),
+      u: extra?.u?.length ? [...(b.u || []), ...extra.u] : (b.u || []),
+      g: extra?.g || b.g,
+      _hasCustom: Boolean(extra),
+      _edited: Boolean(ov && !ov.deleted),
+      _isCustomStudent: false,
+    };
     byCode.set(s.code, s);
-    return s;
-  });
+    nextStudents.push(s);
+  }
+
+  // Append teacher-added custom students
+  for (const ov of Object.values(overrides)) {
+    if (!ov?.code || ov.deleted || seenBaseCodes.has(ov.code)) continue;
+    const extra = customFaces[ov.code];
+    const s = {
+      _baseIdx: null,
+      code: String(ov.code),
+      no: ov.no === '' || ov.no == null ? null : Number(ov.no),
+      room: String(ov.room || 'ม.3/2'),
+      advisor: '',
+      name: String(ov.name || ''),
+      _nf: 0,
+      photo: extra?.photo || ov.photo || '',
+      d: extra?.d ? [...extra.d] : [],
+      w: extra?.w ? [...extra.w] : [],
+      u: extra?.u ? [...extra.u] : [],
+      g: extra?.g || null,
+      _hasCustom: Boolean(extra),
+      _edited: false,
+      _isCustomStudent: true,
+    };
+    byCode.set(s.code, s);
+    nextStudents.push(s);
+  }
+
+  students = nextStudents;
 
   const N = students.length;
   let totalD = 0, totalW = 0, totalU = 0;
@@ -449,9 +626,14 @@ function rebuildStudentIndex(cachedCohort = null) {
   wideHasVec = new Uint8Array(N);
   upperHasVec = new Uint8Array(N);
 
+  // Pre-allocated scratch buffers (zero GC churn inside student loop)
+  const fSum = new Float32Array(DIM);
+  const wSum = new Float32Array(DIM);
+  const uSum = new Float32Array(DIM);
+
   let k = 0, wk = 0, uk = 0;
   for (let i = 0; i < N; i++) {
-    const fSum = new Float32Array(DIM);
+    fSum.fill(0);
     let fCnt = 0;
     for (const rawV of (students[i].d || [])) {
       const vec = decodeVec512(rawV);
@@ -472,7 +654,7 @@ function rebuildStudentIndex(cachedCohort = null) {
       fullHasVec[i] = 1;
     }
 
-    const wSum = new Float32Array(DIM);
+    wSum.fill(0);
     let wCnt = 0;
     for (const rawV of (students[i].w || [])) {
       const vec = decodeVec512(rawV);
@@ -493,7 +675,7 @@ function rebuildStudentIndex(cachedCohort = null) {
       wideHasVec[i] = 1;
     }
 
-    const uSum = new Float32Array(DIM);
+    uSum.fill(0);
     let uCnt = 0;
     for (const rawV of (students[i].u || [])) {
       const vec = decodeVec512(rawV);
@@ -520,7 +702,8 @@ function rebuildStudentIndex(cachedCohort = null) {
 
   if (!dbReady || k === 0) return;
 
-  const cohortKey = `${currentDbSig}|${N}|${k}|${wk}|${uk}|${Object.keys(custom).length}`;
+  const ovCount = Object.keys(overrides).length;
+  const cohortKey = `${currentDbSig}|${N}|${k}|${wk}|${uk}|${Object.keys(customFaces).length}|${ovCount}`;
   if (
     cachedCohort
     && cachedCohort.key === cohortKey
@@ -627,8 +810,8 @@ function applyAvatarsBuffer(plainBuf) {
   const view = new DataView(plainBuf);
   const count = view.getUint32(0, true);
   if (count !== baseStudents.length) return false;
-  for (const u of avatarObjectUrls) { try { URL.revokeObjectURL(u); } catch {} }
-  avatarObjectUrls = [];
+  for (const u of baseAvatarUrlCache.values()) { try { URL.revokeObjectURL(u); } catch {} }
+  baseAvatarUrlCache.clear();
   avatarRawBuf = plainBuf;
   avatarSlices = new Int32Array(count * 2);
   let off = 4;
@@ -637,11 +820,9 @@ function applyAvatarsBuffer(plainBuf) {
     off += 2;
     avatarSlices[i * 2] = off;
     avatarSlices[i * 2 + 1] = len;
-    baseStudents[i].photo = '';
     off += len;
   }
   avatarsReady = true;
-  rebuildStudentIndex();
   return true;
 }
 
@@ -1340,6 +1521,8 @@ function makeRecordId(date, courseId, room, code) {
 let activeHost = null;
 let activeRoot = null;
 let mounted = false;
+let currentMountMode = 'attendance'; // 'attendance' | 'students'
+let embeddedStudentsMode = false;
 
 let prefs = Object.assign(
   {
@@ -1353,6 +1536,11 @@ let prefs = Object.assign(
     facing: 'user',
     rosterFilter: 'all', // 'all' | 'checked' | 'unchecked' | 'issue'
     rosterSearch: '',
+    teacherView: 'roster', // 'roster' | 'kiosk' | 'students'
+    stuCourse: 'ALL', // 'ALL' | 'cs_civic' | 'cs_social' | 'cs_history'
+    stuRoom: 'ALL',
+    stuFilter: 'all', // 'all' | 'withFace' | 'noFace' | 'custom'
+    stuSearch: '',
   },
   LS.get(ATT_PREFS_LS_KEY, {}),
 );
@@ -1360,10 +1548,15 @@ let prefs = Object.assign(
 if (!prefs.date) prefs.date = todayIso();
 function savePrefs() { LS.set(ATT_PREFS_LS_KEY, prefs); }
 
+const isAdminUser = () => activeHost?.getCurrentUser?.()?.role === 'admin';
+const isStudentKioskView = () => currentMountMode === 'attendance' && (!isAdminUser() || prefs.teacherView === 'kiosk');
+const isStudentsManagerView = () => currentMountMode === 'students' || (isAdminUser() && prefs.teacherView === 'students');
+
 let stream = null;
 let cameraReady = false;
 let scanLoopTimer = null;
 let scanBusy = false;
+let consecutiveNoFace = 0;
 let lockedStudent = null; // { student, conf, method, mismatchRoom, autoSaved, recordId }
 let autoUnlockTimer = null;
 let candidate = { code: null, n: 0 };
@@ -1371,6 +1564,9 @@ let prevDesc = null, prevWideDesc = null, prevUpperDesc = null, prevCenter = nul
 let emptyFrames = 0, emptyBrightFrames = 0;
 let lastLiveFace = null;
 const cooldownMap = new Map();
+let rosterSearchTimer = null;
+let stuSearchTimer = null;
+let stuVisibleLimit = 80;
 
 // Neon Emerald Match-Only HUD Overlay
 let hudTarget = null, hudCurrent = null, hudRafId = null;
@@ -1799,80 +1995,139 @@ function updateDbProgress({ pct = 0, title = '', sub = '', hide = false } = {}) 
   if (f) f.style.transform = `scaleX(${Math.max(0.04, Math.min(1, pct / 100)).toFixed(3)})`;
 }
 
-async function ensureDbLoaded() {
-  if (dbReady && rosterReady && avatarsReady) return;
+let rosterAvatarsPromise = null;
+
+function notifyDbViewUpdated() {
+  if (!mounted) return;
+  if (isStudentsManagerView()) {
+    renderStudentsListBody();
+    patchStudentsManagerStats();
+  } else if (!isStudentKioskView()) {
+    renderRosterListOnly();
+    patchRosterSummary();
+  }
+}
+
+async function ensureDbLoaded({ needVectors = true, needAvatars = true } = {}) {
+  if (rosterReady && (!needAvatars || avatarsReady) && (!needVectors || dbReady)) return;
+
+  // Phase 1: Roster + Avatars (ultra-fast; needed by both Attendance and Student Manager)
+  if (!rosterReady || (needAvatars && !avatarsReady)) {
+    if (!rosterAvatarsPromise) {
+      rosterAvatarsPromise = (async () => {
+        try {
+          const [cachedRoster, cachedAvatars] = await Promise.all([
+            rosterReady ? null : fastIdbGet(ROSTER_IDB_KEY),
+            avatarsReady ? null : fastIdbGet(AVATARS_IDB_KEY),
+          ]);
+
+          let buildId = currentDbSig;
+          let hadNetwork = false;
+
+          // Fire missing network fetches in parallel!
+          const needNetRoster = !rosterReady && !cachedRoster?.data?.rows?.length;
+          const needNetAvatars = needAvatars && !avatarsReady && (!cachedAvatars?.buf || (needNetRoster));
+
+          const rosterFetchP = needNetRoster
+            ? (() => {
+                hadNetwork = true;
+                updateDbProgress({ pct: 12, title: 'กำลังเปิดสมุดรายชื่อ 13 ห้อง…', sub: 'โหลดครั้งเดียว เก็บในเครื่องถาวร' });
+                return fetchBufferWithProgress(DB_ROSTER_URL, (p) => updateDbProgress({ pct: 8 + p * 0.2 }));
+              })()
+            : null;
+          const avatarsFetchP = needNetAvatars
+            ? fetchBufferWithProgress(DB_AVATARS_URL, (p) => {
+                if (!needNetRoster) updateDbProgress({ pct: 25 + p * 0.35, title: 'กำลังโหลดรูปโปรไฟล์นักเรียน…', sub: '0.7 MB · โหลดครั้งเดียว' });
+              })
+            : null;
+
+          if (!rosterReady) {
+            if (cachedRoster?.data?.rows?.length) {
+              buildId = cachedRoster.buildId || cachedRoster.data.buildId || '';
+              applyRosterData(cachedRoster.data);
+            } else {
+              const rBuf = await rosterFetchP;
+              const { header, plainBuf } = await decryptEnvelopeToBuffer(rBuf, DB_VAULT_KEY);
+              const data = JSON.parse(new TextDecoder().decode(plainBuf));
+              buildId = header.buildId || data.buildId || '';
+              fastIdbSet(ROSTER_IDB_KEY, { buildId, data });
+              applyRosterData(data);
+            }
+            notifyDbViewUpdated();
+          }
+
+          if (needAvatars && !avatarsReady) {
+            if (cachedAvatars?.buf && cachedAvatars.buildId === buildId) {
+              applyAvatarsBuffer(cachedAvatars.buf);
+            } else {
+              hadNetwork = true;
+              const aBuf = avatarsFetchP
+                ? await avatarsFetchP
+                : await fetchBufferWithProgress(DB_AVATARS_URL, (p) => updateDbProgress({ pct: 28 + p * 0.3, title: 'กำลังโหลดรูปโปรไฟล์นักเรียน…', sub: '0.7 MB · โหลดครั้งเดียว' }));
+              const { plainBuf } = await decryptEnvelopeToBuffer(aBuf, DB_VAULT_KEY);
+              fastIdbSet(AVATARS_IDB_KEY, { buildId, buf: plainBuf });
+              applyAvatarsBuffer(plainBuf);
+            }
+            notifyDbViewUpdated();
+          }
+
+          if (!needVectors) {
+            updateDbProgress({ hide: true });
+          }
+        } catch (err) {
+          rosterAvatarsPromise = null;
+          console.error('Roster/Avatars load error:', err);
+          updateDbProgress({ pct: 100, title: 'โหลดรายชื่อไม่สำเร็จ', sub: 'กรุณารีเฟรชหน้าเว็บเพื่อลองใหม่' });
+          throw err;
+        } finally {
+          if (rosterReady && (!needAvatars || avatarsReady)) {
+            rosterAvatarsPromise = null;
+          }
+        }
+      })();
+    }
+    await rosterAvatarsPromise;
+  }
+
+  if (!needVectors || dbReady) return;
+
+  // Phase 2: 512-d ArcFace Vectors + Cohort AS-Norm (only when scanning or enrolling faces)
   if (!dbPromise) {
     dbPromise = (async () => {
       try {
-        const [cachedRoster, cachedAvatars, cachedVectors, cachedCohort] = await Promise.all([
-          rosterReady ? null : fastIdbGet(ROSTER_IDB_KEY),
-          avatarsReady ? null : fastIdbGet(AVATARS_IDB_KEY),
-          dbReady ? null : fastIdbGet(VECTORS_IDB_KEY),
-          dbReady ? null : fastIdbGet(COHORT_IDB_KEY),
+        const [cachedVectors, cachedCohort] = await Promise.all([
+          fastIdbGet(VECTORS_IDB_KEY),
+          fastIdbGet(COHORT_IDB_KEY),
         ]);
-
-        let buildId = currentDbSig;
+        const buildId = currentDbSig;
         let hadNetwork = false;
 
-        if (!rosterReady) {
-          if (cachedRoster?.data?.rows?.length) {
-            buildId = cachedRoster.buildId || cachedRoster.data.buildId || '';
-            applyRosterData(cachedRoster.data);
-          } else {
-            hadNetwork = true;
-            updateDbProgress({ pct: 10, title: 'กำลังเปิดสมุดรายชื่อ 13 ห้อง (491 คน)…', sub: 'ม.3/2, 3/5, 3/8, 3/10 และ ม.5/1–ม.5/9' });
-            const rBuf = await fetchBufferWithProgress(DB_ROSTER_URL, (p) => updateDbProgress({ pct: 6 + p * 0.14 }));
-            const { header, plainBuf } = await decryptEnvelopeToBuffer(rBuf, DB_VAULT_KEY);
-            const data = JSON.parse(new TextDecoder().decode(plainBuf));
-            buildId = header.buildId || data.buildId || '';
-            fastIdbSet(ROSTER_IDB_KEY, { buildId, data });
-            applyRosterData(data);
-          }
-          renderRosterSection();
-        }
-
-        if (!avatarsReady) {
-          if (cachedAvatars?.buf && cachedAvatars.buildId === buildId) {
-            applyAvatarsBuffer(cachedAvatars.buf);
-          } else {
-            hadNetwork = true;
-            updateDbProgress({ pct: 25, title: 'กำลังโหลดรูปโปรไฟล์นักเรียน…', sub: 'โหลดครั้งเดียว เก็บในเครื่องถาวร (0.7 MB)' });
-            const aBuf = await fetchBufferWithProgress(DB_AVATARS_URL, (p) => updateDbProgress({ pct: 22 + p * 0.34 }));
-            const { plainBuf } = await decryptEnvelopeToBuffer(aBuf, DB_VAULT_KEY);
-            fastIdbSet(AVATARS_IDB_KEY, { buildId, buf: plainBuf });
-            applyAvatarsBuffer(plainBuf);
-          }
-          renderRosterSection();
-        }
-
-        if (!dbReady) {
-          if (cachedVectors?.buf && cachedVectors.buildId === buildId) {
-            applyVectorsBuffer(cachedVectors.buf, cachedCohort);
-          } else {
-            hadNetwork = true;
-            updateDbProgress({ pct: 62, title: 'กำลังเตรียมโครงหน้า 106 จุด (ArcFace)…', sub: 'ข้อมูล 1.0 MB · ใช้เวลาไม่กี่วินาที' });
-            const vBuf = await fetchBufferWithProgress(DB_VECTORS_URL, (p) => updateDbProgress({ pct: 58 + p * 0.38 }));
-            const { plainBuf } = await decryptEnvelopeToBuffer(vBuf, DB_VAULT_KEY);
-            fastIdbSet(VECTORS_IDB_KEY, { buildId, buf: plainBuf });
-            applyVectorsBuffer(plainBuf, null);
-          }
+        if (cachedVectors?.buf && cachedVectors.buildId === buildId) {
+          applyVectorsBuffer(cachedVectors.buf, cachedCohort);
+        } else {
+          hadNetwork = true;
+          updateDbProgress({ pct: 62, title: 'กำลังเตรียมโครงหน้า 106 จุด (ArcFace)…', sub: 'ข้อมูล 1.0 MB · ใช้เวลาไม่กี่วินาที' });
+          const vBuf = await fetchBufferWithProgress(DB_VECTORS_URL, (p) => updateDbProgress({ pct: 58 + p * 0.38 }));
+          const { plainBuf } = await decryptEnvelopeToBuffer(vBuf, DB_VAULT_KEY);
+          fastIdbSet(VECTORS_IDB_KEY, { buildId, buf: plainBuf });
+          applyVectorsBuffer(plainBuf, null);
         }
 
         if (hadNetwork) {
           updateDbProgress({ pct: 100, title: `พร้อมสแกนใบหน้าครบ ${students.length} คนแล้ว`, sub: 'บันทึกไว้ในเครื่องแล้ว ครั้งต่อไปเปิดติดทันที' });
-          setTimeout(() => updateDbProgress({ hide: true }), 1400);
+          setTimeout(() => updateDbProgress({ hide: true }), 1200);
         } else {
           updateDbProgress({ hide: true });
         }
-        renderRosterSection();
+        notifyDbViewUpdated();
         if (cameraReady) {
           setCamStatus(modelsReady ? 'พร้อมสแกนโครงหน้าอัตโนมัติ' : 'กล้องพร้อมแล้ว · กำลังโหลดโมเดล AI…', 'live');
-          scheduleScan(120);
+          scheduleScan(110);
         }
       } catch (err) {
         dbPromise = null;
-        console.error('Attendance DB load error:', err);
-        updateDbProgress({ pct: 100, title: 'โหลดฐานข้อมูลไม่สำเร็จ', sub: 'กรุณารีเฟรชหน้าเว็บเพื่อลองใหม่' });
+        console.error('Attendance vectors load error:', err);
+        updateDbProgress({ pct: 100, title: 'โหลดฐานข้อมูลโครงหน้าไม่สำเร็จ', sub: 'กรุณารีเฟรชหน้าเว็บเพื่อลองใหม่' });
       }
     })();
   }
@@ -2074,6 +2329,8 @@ async function analyzeCanvasFace(srcCanvas, srcCtx, { forceInstant = false, isPh
 
 function handleMatchedStudent(student, conf, { fromPhoto = false, box = null, pts106 = null, lm68 = null, overlayScale = 1, lowerOccluded = false } = {}) {
   const mismatchRoom = student.room !== prefs.room;
+  const kiosk = isStudentKioskView();
+  const autoSaveNow = kiosk ? true : prefs.autoRecord;
   const recMap = getSessionRecordMap();
   const alreadyRec = recMap.get(student.code);
 
@@ -2082,10 +2339,10 @@ function handleMatchedStudent(student, conf, { fromPhoto = false, box = null, pt
     let autoSaved = false;
     let savedRec = alreadyRec || null;
 
-    if (prefs.autoRecord && !mismatchRoom) {
+    if (autoSaveNow && !mismatchRoom) {
       if (!alreadyRec) {
         savedRec = recordStudentAttendance(student, {
-          status: prefs.defaultStatus,
+          status: kiosk ? 'present' : prefs.defaultStatus,
           method: 'face',
           confidence: conf,
         });
@@ -2105,15 +2362,23 @@ function handleMatchedStudent(student, conf, { fromPhoto = false, box = null, pt
     };
     playBeep(!mismatchRoom, prefs.sound);
     renderMatchCard();
-    renderRosterSection();
+    if (!kiosk) {
+      if (prefs.rosterFilter === 'all') {
+        patchSingleRosterRow(student.code);
+        patchRosterSummary();
+      } else {
+        renderRosterListOnly();
+        patchRosterSummary();
+      }
+    }
 
     clearTimeout(autoUnlockTimer);
-    if (prefs.autoRecord && !mismatchRoom) {
+    if (autoSaveNow && !mismatchRoom) {
       autoUnlockTimer = setTimeout(() => {
         if (lockedStudent?.student?.code === student.code) {
           unlockNextScan();
         }
-      }, 2200);
+      }, kiosk ? 2400 : 2200);
     }
   };
 
@@ -2132,15 +2397,27 @@ function unlockNextScan() {
   clearTimeout(autoUnlockTimer);
   lockedStudent = null;
   candidate = { code: null, n: 0 };
+  consecutiveNoFace = 0;
   prevDesc = null; prevWideDesc = null; prevUpperDesc = null; prevCenter = null;
   clearOverlay();
   renderMatchCard();
-  if (cameraReady) scheduleScan(160);
+  if (cameraReady) scheduleScan(140);
+}
+
+function onDocVisibilityChange() {
+  if (!mounted || !cameraReady) return;
+  if (document.hidden) {
+    clearTimeout(scanLoopTimer);
+    scanLoopTimer = null;
+  } else if (!lockedStudent && !matchLockPending) {
+    consecutiveNoFace = 0;
+    scheduleScan(160);
+  }
 }
 
 function scheduleScan(ms) {
   clearTimeout(scanLoopTimer);
-  if (!mounted || !cameraReady) return;
+  if (!mounted || !cameraReady || document.hidden) return;
   scanLoopTimer = setTimeout(() => requestAnimationFrame(runScanStep), ms);
 }
 
@@ -2151,8 +2428,9 @@ async function runScanStep() {
   if (!v || v.readyState < 2 || !v.videoWidth) { scheduleScan(240); return; }
 
   scanBusy = true;
+  let sawFace = false;
   try {
-    const targetW = isTouchMobile() ? 384 : 448;
+    const targetW = isTouchMobile() ? 360 : 432;
     const scale = targetW / v.videoWidth;
     const targetH = Math.round(v.videoHeight * scale);
     if (workCanvas.width !== targetW || workCanvas.height !== targetH) {
@@ -2161,10 +2439,18 @@ async function runScanStep() {
     workCtx.drawImage(v, 0, 0, targetW, targetH);
 
     const res = await analyzeCanvasFace(workCanvas, workCtx, { forceInstant: false, isPhoto: false, overlayScale: 1 / scale });
+    if (res) {
+      sawFace = true;
+      consecutiveNoFace = 0;
+    } else {
+      consecutiveNoFace = Math.min(40, consecutiveNoFace + 1);
+    }
+
     if (res?.verified && res.best?.s) {
       const s = res.best.s;
       const coolUntil = cooldownMap.get(s.code) || 0;
-      if (Date.now() < coolUntil && prefs.autoRecord && s.room === prefs.room) {
+      const autoMode = isStudentKioskView() || prefs.autoRecord;
+      if (Date.now() < coolUntil && autoMode && s.room === prefs.room) {
         drawBoxOverlay(res.fullBox, `${s.name} · เช็คชื่อแล้ว`, 'hsl(150 62% 32%)');
       } else {
         if (candidate.code === s.code) candidate.n++;
@@ -2184,14 +2470,21 @@ async function runScanStep() {
         drawBoxOverlay(res.fullBox, `กำลังยืนยัน ${s.name}…`, 'hsl(172 78% 36%)');
       }
     } else if (res?.best && !res.verified) {
-      drawBoxOverlay(res.fullBox, 'ยังไม่พบข้อมูลใบหน้าใน 13 ห้อง', 'hsl(0 72% 48%)');
+      drawBoxOverlay(res.fullBox, 'ยังไม่พบข้อมูลใบหน้าในระบบ', 'hsl(0 72% 48%)');
     }
   } catch (err) {
     console.warn('Scan tick error:', err);
   } finally {
     scanBusy = false;
     if (mounted && cameraReady && !lockedStudent && !matchLockPending) {
-      scheduleScan(isTouchMobile() ? 190 : 140);
+      // Adaptive polling: snappy when a face is visible, cool & battery-friendly when idle
+      const mobile = isTouchMobile();
+      const nextMs = sawFace
+        ? (mobile ? 165 : 125)
+        : consecutiveNoFace > 8
+          ? (mobile ? 320 : 250)
+          : (mobile ? 210 : 165);
+      scheduleScan(nextMs);
     }
   }
 }
@@ -2202,7 +2495,7 @@ async function startCamera() {
   const camBox = el('#att-cam');
   if (!v) return;
   if (!navigator.mediaDevices?.getUserMedia) {
-    setCamStatus('เบราว์เซอร์ไม่รองรับกล้อง · ใช้อัปโหลดรูปหรือเช็คชื่อด้านล่างแทน', 'err');
+    setCamStatus('เบราว์เซอร์ไม่รองรับกล้อง · กด "อัปโหลดรูป" แทนได้', 'err');
     return;
   }
   setCamStatus('กำลังเปิดกล้อง…', 'warn');
@@ -2211,10 +2504,11 @@ async function startCamera() {
       video: { facingMode: { ideal: prefs.facing }, width: { ideal: 960 }, height: { ideal: 720 } },
       audio: false,
     });
-    if (!mounted) { stopCamera(false); return; }
+    if (!mounted || isStudentsManagerView()) { stopCamera(false); return; }
     v.srcObject = stream;
     await v.play();
     cameraReady = true;
+    consecutiveNoFace = 0;
     camBox?.classList.toggle('mirror', prefs.mirror && prefs.facing === 'user');
     camBox?.classList.add('live');
     const btnCam = el('#att-btn-cam');
@@ -2223,10 +2517,10 @@ async function startCamera() {
       modelsReady && dbReady ? 'พร้อมสแกนโครงหน้าอัตโนมัติ' : 'กล้องเปิดแล้ว · กำลังโหลด AI & รายชื่อ…',
       'live',
     );
-    scheduleScan(220);
-  } catch (err) {
+    scheduleScan(200);
+  } catch {
     cameraReady = false;
-    setCamStatus('ยังไม่ได้อนุญาตกล้อง · กด "เปิดกล้อง" หรือ "อัปโหลดรูปสแกน"', 'warn');
+    setCamStatus('ยังไม่ได้อนุญาตกล้อง · กด "เปิดกล้อง" หรือ "อัปโหลดรูป"', 'warn');
   }
 }
 
@@ -2270,7 +2564,7 @@ async function snapNow() {
     });
   } else {
     playBeep(false, prefs.sound);
-    activeHost?.toast?.('ยังไม่พบใบหน้าที่ตรงในรายชื่อ 13 ห้อง ลองขยับหน้าตรงและมีแสงพอครับ', 'err');
+    activeHost?.toast?.('ยังไม่พบใบหน้าที่ตรงในระบบ ลองขยับหน้าตรงและมีแสงพอครับ', 'err');
   }
 }
 
@@ -2278,7 +2572,7 @@ async function scanPhotoFile(file) {
   if (!file) return;
   if (!dbReady || !modelsReady) {
     activeHost?.toast?.('กำลังเตรียมระบบ AI สักครู่…', '');
-    await Promise.all([ensureDbLoaded(), preloadModels()]);
+    await Promise.all([ensureDbLoaded({ needVectors: true }), preloadModels()]);
   }
   const imgUrl = URL.createObjectURL(file);
   try {
@@ -2298,17 +2592,17 @@ async function scanPhotoFile(file) {
       handleMatchedStudent(res.best.s, res.conf, { fromPhoto: true });
     } else {
       playBeep(false, prefs.sound);
-      activeHost?.toast?.('ไม่พบใบหน้าที่ตรงใน 13 ห้องจากรูปนี้ครับ', 'err');
+      activeHost?.toast?.('ไม่พบใบหน้าที่ตรงในระบบจากรูปนี้ครับ', 'err');
     }
   } finally {
     URL.revokeObjectURL(imgUrl);
   }
 }
 
-async function enrollFaceForStudent(student, file) {
-  if (!file) return;
+async function enrollFaceForStudent(student, file, { silentToast = false } = {}) {
+  if (!file || !student) return false;
   if (!modelsReady || !arcSess) {
-    activeHost?.toast?.('กำลังโหลดโมเดล AI เพื่อเก็บใบหน้า…', '');
+    if (!silentToast) activeHost?.toast?.('กำลังโหลดโมเดล AI เพื่อสกัดโครงหน้า…', '');
     await preloadModels();
   }
   const imgUrl = URL.createObjectURL(file);
@@ -2325,7 +2619,7 @@ async function enrollFaceForStudent(student, file) {
     const det = await detectFaceOnCanvas(workCanvas, true);
     if (!det) {
       activeHost?.toast?.('ไม่พบใบหน้าชัดเจนในรูป กรุณาใช้รูปหน้าตรงครับ', 'err');
-      return;
+      return false;
     }
     const sb = det.detection.box;
     let pts106 = null;
@@ -2339,7 +2633,7 @@ async function enrollFaceForStudent(student, file) {
       embedArcFaceAligned(workCanvas, pts5, ARC_WIDE, { flip: false }),
       embedArcFaceAligned(workCanvas, pts3, ARC_DST_UPPER, { flip: false, maskLower: true }),
     ]);
-    if (!eFull) { activeHost?.toast?.('สกัดโครงหน้าไม่สำเร็จ', 'err'); return; }
+    if (!eFull) { activeHost?.toast?.('สกัดโครงหน้าไม่สำเร็จ', 'err'); return false; }
     const fused = eFullFlip ? blendUnitVec(eFull, eFullFlip, 0.5) : eFull;
     const photo = cropLiveThumb(workCanvas, sb);
     const map = getCustomFaces();
@@ -2348,37 +2642,99 @@ async function enrollFaceForStudent(student, file) {
     if (eWide) prev.w = [...(prev.w || []).slice(-2), encodeVecQ16(eWide)];
     if (eUpper) prev.u = [...(prev.u || []).slice(-2), encodeVecQ16(eUpper)];
     if (analysis?.geo?.length === 18) prev.g = analysis.geo;
-    if (photo && !student._hasPhoto) prev.photo = photo;
+    if (photo) prev.photo = photo;
     prev.updated_at = Date.now();
     map[student.code] = prev;
     setCustomFaces(map);
     rebuildStudentIndex(null);
     activeHost?.pushFaceOverride?.(prev);
-    renderRosterSection();
-    activeHost?.toast?.(`บันทึกโครงหน้าเพิ่มให้ ${student.name} แล้ว พร้อมสแกนได้ทันที!`, 'ok');
+    notifyDbViewUpdated();
+    if (!silentToast) activeHost?.toast?.(`บันทึกโครงหน้าให้ ${student.name} แล้ว พร้อมสแกนได้ทันที!`, 'ok');
+    return true;
   } finally {
     URL.revokeObjectURL(imgUrl);
   }
 }
 
-/* ───────────────────────── UI Rendering ───────────────────────── */
+/* ───────────────────────── Match Result Card (Kiosk vs Teacher) ───────────────────────── */
 function renderMatchCard() {
   const slot = el('#att-match-slot');
   if (!slot) return;
+  const kiosk = isStudentKioskView();
+
   if (!lockedStudent) {
+    if (kiosk) {
+      slot.innerHTML = `
+        <div class="att-kiosk-hint">
+          <span class="att-kiosk-pulse"></span>
+          <span>มองตรงที่กล้องเพื่อสแกนเช็คชื่อห้อง <b>${esc(prefs.room)}</b></span>
+        </div>
+      `;
+    } else {
+      slot.innerHTML = `
+        <div class="att-match-idle">
+          <div class="att-match-idle-ic">✨</div>
+          <div>
+            <b>พร้อมสแกนเช็คชื่อห้อง ${esc(prefs.room)}</b>
+            <p class="muted sm">ให้นักเรียนมองตรงที่กล้อง ระบบจะจับโครงหน้า 106 จุดและเช็คชื่อให้อัตโนมัติ (รองรับหน้าปกติ ยิ้ม และใส่แมสก์)</p>
+          </div>
+        </div>
+      `;
+    }
+    return;
+  }
+
+  const { student, conf, mismatchRoom, alreadyRec, savedRec, autoSaved } = lockedStudent;
+  const st = savedRec?.status || alreadyRec?.status || prefs.defaultStatus;
+
+  // Student Pure-Scan Kiosk: clean single-person confirmation only (zero admin controls!)
+  if (kiosk) {
+    const timeStr = savedRec?.time || alreadyRec?.time || nowTimeHM();
+    if (mismatchRoom) {
+      const stuCourse = ATTENDANCE_COURSES.find((c) => c.rooms.includes(student.room));
+      slot.innerHTML = `
+        <div class="att-match-card is-warn att-kiosk-card">
+          <img class="att-match-av" src="${esc(avatarUrlOf(student))}" alt="${esc(student.name)}" />
+          <div class="att-match-info">
+            <span class="badge warn">ต่างห้อง (${esc(student.room)} ≠ ${esc(prefs.room)})</span>
+            <h3>${esc(student.name)}</h3>
+            <div class="muted sm">คุณอยู่ห้อง ${esc(student.room)} · เลขที่ ${student.no ?? '-'}</div>
+            <div class="att-match-btns">
+              ${stuCourse ? `<button type="button" class="btn xs primary" id="att-k-switch">สลับไปห้อง ${esc(student.room)}</button>` : ''}
+              <button type="button" class="btn xs ghost" id="att-m-next">สแกนใหม่</button>
+            </div>
+          </div>
+        </div>
+      `;
+      slot.querySelector('#att-k-switch')?.addEventListener('click', () => {
+        if (stuCourse) {
+          prefs.courseId = stuCourse.id;
+          prefs.room = student.room;
+          savePrefs();
+          lockedStudent = null;
+          renderShell();
+        }
+      });
+      slot.querySelector('#att-m-next')?.addEventListener('click', unlockNextScan);
+      return;
+    }
+
     slot.innerHTML = `
-      <div class="att-match-idle">
-        <div class="att-match-idle-ic">✨</div>
-        <div>
-          <b>พร้อมสแกนเช็คชื่อห้อง ${esc(prefs.room)}</b>
-          <p class="muted sm">ให้นักเรียนมองตรงที่กล้อง ระบบจะจับโครงหน้า 106 จุดและเช็คชื่อให้อัตโนมัติ (รองรับหน้าปกติ ยิ้ม และใส่แมสก์)</p>
+      <div class="att-match-card is-ok att-kiosk-card">
+        <img class="att-match-av" src="${esc(avatarUrlOf(student))}" alt="${esc(student.name)}" />
+        <div class="att-match-info">
+          <div class="row-wrap" style="gap:6px;">
+            <span class="badge ok">${alreadyRec && !autoSaved ? `เช็คชื่อไปแล้วเมื่อ ${esc(timeStr)}` : `✓ เช็คชื่อสำเร็จ · ${esc(timeStr)}`}</span>
+          </div>
+          <h3>${esc(student.name)}</h3>
+          <div class="muted sm">ห้อง ${esc(student.room)} · เลขที่ ${student.no ?? '-'}</div>
         </div>
       </div>
     `;
     return;
   }
-  const { student, conf, mismatchRoom, alreadyRec, savedRec, autoSaved } = lockedStudent;
-  const st = savedRec?.status || alreadyRec?.status || prefs.defaultStatus;
+
+  // Teacher Mode: full match card with late/undo/next controls
   const badgeTxt = mismatchRoom
     ? `ต่างห้อง (${student.room} ≠ ${prefs.room})`
     : autoSaved
@@ -2416,7 +2772,8 @@ function renderMatchCard() {
     cooldownMap.set(student.code, Date.now() + 18000);
     activeHost?.toast?.(`เช็คชื่อ ${student.name} (มาเรียน) เรียบร้อย`, 'ok');
     lockedStudent = { ...lockedStudent, savedRec: rec, autoSaved: true, mismatchRoom: false };
-    renderRosterSection();
+    renderRosterListOnly();
+    patchRosterSummary();
     unlockNextScan();
   });
   slot.querySelector('#att-m-late')?.addEventListener('click', () => {
@@ -2424,35 +2781,35 @@ function renderMatchCard() {
     cooldownMap.set(student.code, Date.now() + 18000);
     activeHost?.toast?.(`บันทึก ${student.name} เป็น "มาสาย" แล้ว`, 'ok');
     lockedStudent = { ...lockedStudent, savedRec: rec, autoSaved: true };
-    renderRosterSection();
+    renderRosterListOnly();
+    patchRosterSummary();
     unlockNextScan();
   });
   slot.querySelector('#att-m-undo')?.addEventListener('click', () => {
     deleteStudentAttendance(student.code);
     cooldownMap.delete(student.code);
     activeHost?.toast?.(`ยกเลิกเช็คชื่อ ${student.name} แล้ว`);
-    renderRosterSection();
+    renderRosterListOnly();
+    patchRosterSummary();
     unlockNextScan();
   });
   slot.querySelector('#att-m-next')?.addEventListener('click', unlockNextScan);
 }
 
-function renderRosterSection() {
-  const hostEl = el('#att-roster-panel');
-  if (!hostEl) return;
-  const course = getSelectedCourse();
-  const room = prefs.room;
-  const date = prefs.date;
-  const isAdmin = activeHost?.getCurrentUser?.()?.role === 'admin';
-
-  const roomStudents = students
+/* ───────────────────────── Zero-Teardown Teacher Roll-Call Roster ───────────────────────── */
+function getRoomStudentsSorted(room = prefs.room) {
+  return students
     .filter((s) => s.room === room)
     .sort((a, b) => (a.no ?? 999) - (b.no ?? 999) || String(a.code).localeCompare(String(b.code)));
-  const recMap = getSessionRecordMap(date, course.id, room);
+}
 
+function computeRoomStats() {
+  const course = getSelectedCourse();
+  const roomStudents = getRoomStudentsSorted(prefs.room);
+  const recMap = getSessionRecordMap(prefs.date, course.id, prefs.room);
   let cntPresent = 0, cntLate = 0, cntLeave = 0, cntAbsent = 0;
-  for (const s of roomStudents) {
-    const r = recMap.get(s.code);
+  for (let i = 0; i < roomStudents.length; i++) {
+    const r = recMap.get(roomStudents[i].code);
     if (!r) continue;
     if (r.status === 'present') cntPresent++;
     else if (r.status === 'late') cntLate++;
@@ -2463,6 +2820,80 @@ function renderRosterSection() {
   const checkedTotal = cntPresent + cntLate;
   const unchecked = Math.max(0, total - cntPresent - cntLate - cntLeave - cntAbsent);
   const pct = total ? Math.round((checkedTotal / total) * 100) : 0;
+  return { course, roomStudents, recMap, cntPresent, cntLate, cntLeave, cntAbsent, total, checkedTotal, unchecked, pct };
+}
+
+function patchRosterSummary() {
+  const panel = el('#att-roster-panel');
+  if (!panel) return;
+  const st = computeRoomStats();
+  const setText = (sel, val) => { const n = panel.querySelector(sel); if (n) n.textContent = String(val); };
+  setText('[data-kpi="present"]', st.cntPresent);
+  setText('[data-kpi="late"]', st.cntLate);
+  setText('[data-kpi="leave"]', st.cntLeave);
+  setText('[data-kpi="absent"]', st.unchecked + st.cntAbsent);
+  setText('[data-prog-title]', `${st.course.short} · ห้อง ${prefs.room} (${st.total} คน)`);
+  setText('[data-prog-pct]', `เข้าเรียน ${st.checkedTotal}/${st.total} คน (${st.pct}%)`);
+  const bar = panel.querySelector('[data-prog-fill]');
+  if (bar) bar.style.transform = `scaleX(${(st.pct / 100).toFixed(3)})`;
+  setText('[data-rf="all"]', `ทั้งหมด (${st.total})`);
+  setText('[data-rf="unchecked"]', `ยังไม่เช็ค (${st.unchecked})`);
+  setText('[data-rf="checked"]', `เช็คแล้ว (${st.checkedTotal})`);
+  setText('[data-rf="issue"]', `สาย/ลา/ขาด (${st.cntLate + st.cntLeave + st.cntAbsent})`);
+}
+
+function buildRosterRowHtml(s, r, isAdmin) {
+  const st = r?.status || '';
+  const noFace = dbReady && !(s.d && s.d.length);
+  return `
+    <div class="att-stu-row ${st ? `st-${st}` : ''}" data-stu-code="${esc(s.code)}">
+      <span class="att-stu-no num">${s.no ?? '-'}</span>
+      <img class="att-stu-av" src="${esc(avatarUrlOf(s))}" alt="" loading="lazy" decoding="async" />
+      <div class="att-stu-meta">
+        <div class="att-stu-name">${esc(s.name)} ${noFace ? '<span class="badge warn" style="font-size:10px;padding:1px 6px;">ยังไม่มีรูปหน้า</span>' : ''}</div>
+        <div class="att-stu-sub muted" data-stu-sub>
+          รหัส ${esc(s.code)}${r ? ` · <b>${esc(r.time)}</b> (${r.method === 'face' ? `สแกนหน้า ${r.confidence}%` : 'เช็คเอง'})` : ' · รอเช็คชื่อ'}
+        </div>
+      </div>
+      <div class="att-stu-acts">
+        <button type="button" class="att-st-btn p ${st === 'present' ? 'on' : ''}" data-mark="${esc(s.code)}" data-st="present" title="มาเรียน">มา</button>
+        <button type="button" class="att-st-btn l ${st === 'late' ? 'on' : ''}" data-mark="${esc(s.code)}" data-st="late" title="มาสาย">สาย</button>
+        <button type="button" class="att-st-btn v ${st === 'leave' ? 'on' : ''}" data-mark="${esc(s.code)}" data-st="leave" title="ลา">ลา</button>
+        <button type="button" class="att-st-btn a ${st === 'absent' ? 'on' : ''}" data-mark="${esc(s.code)}" data-st="absent" title="ขาดเรียน">ขาด</button>
+        ${isAdmin ? `<button type="button" class="att-st-btn cam" data-enroll="${esc(s.code)}" title="เพิ่มตัวอย่างใบหน้าให้ ${esc(s.name)}">📸</button>` : ''}
+      </div>
+    </div>
+  `;
+}
+
+function patchSingleRosterRow(code) {
+  const listEl = el('#att-roster-list');
+  if (!listEl) return;
+  const row = listEl.querySelector(`.att-stu-row[data-stu-code="${CSS.escape(String(code))}"]`);
+  if (!row) return;
+  const r = getSessionRecordMap().get(String(code));
+  const st = r?.status || '';
+  row.className = `att-stu-row ${st ? `st-${st}` : ''}`;
+  const sub = row.querySelector('[data-stu-sub]');
+  if (sub) {
+    sub.innerHTML = `รหัส ${esc(code)}${r ? ` · <b>${esc(r.time)}</b> (${r.method === 'face' ? `สแกนหน้า ${r.confidence}%` : 'เช็คเอง'})` : ' · รอเช็คชื่อ'}`;
+  }
+  row.querySelectorAll('[data-mark]').forEach((btn) => {
+    btn.classList.toggle('on', btn.dataset.st === st);
+  });
+}
+
+function renderRosterListOnly() {
+  const listEl = el('#att-roster-list');
+  if (!listEl) return;
+  const isAdmin = isAdminUser();
+  const room = prefs.room;
+  const { roomStudents, recMap } = computeRoomStats();
+
+  if (!rosterReady) {
+    listEl.innerHTML = `<div class="empty-box" style="padding:28px;">กำลังโหลดรายชื่อนักเรียนห้อง ${esc(room)}…</div>`;
+    return;
+  }
 
   const q = (prefs.rosterSearch || '').trim().toLowerCase();
   const filtered = roomStudents.filter((s) => {
@@ -2476,134 +2907,728 @@ function renderRosterSection() {
       || String(s.no ?? '').includes(q);
   });
 
-  // Also search across other rooms if user typed something not found in this room
-  const crossHits = q && filtered.length === 0
+  if (filtered.length) {
+    listEl.innerHTML = filtered.map((s) => buildRosterRowHtml(s, recMap.get(s.code), isAdmin)).join('');
+    return;
+  }
+
+  const crossHits = q
     ? students.filter((s) => s.room !== room && (s.name.toLowerCase().includes(q) || String(s.code).includes(q))).slice(0, 8)
     : [];
 
+  if (crossHits.length) {
+    listEl.innerHTML = `
+      <div class="att-cross-hint">ไม่พบในห้อง ${esc(room)} · แต่พบในห้องอื่นที่คุณครูสอน:</div>
+      ${crossHits.map((s) => `
+        <div class="att-stu-row">
+          <img class="att-stu-av" src="${esc(avatarUrlOf(s))}" alt="" loading="lazy" />
+          <div class="att-stu-meta">
+            <div class="att-stu-name">${esc(s.name)}</div>
+            <div class="att-stu-sub muted">ห้อง ${esc(s.room)} · เลขที่ ${s.no ?? '-'} · รหัส ${esc(s.code)}</div>
+          </div>
+          <button type="button" class="btn xs soft" data-jump-room="${esc(s.room)}">สลับไปห้อง ${esc(s.room)}</button>
+        </div>
+      `).join('')}
+    `;
+  } else {
+    listEl.innerHTML = `<div class="empty-box" style="padding:24px;">ไม่พบนักเรียนตามตัวกรองนี้</div>`;
+  }
+}
+
+function renderRosterSection() {
+  const hostEl = el('#att-roster-panel');
+  if (!hostEl) return;
+  const st = computeRoomStats();
+
   hostEl.innerHTML = `
     <div class="att-kpi-strip">
-      <div class="att-kpi ok"><small>มาเรียน</small><b class="num">${cntPresent}</b></div>
-      <div class="att-kpi warn"><small>มาสาย</small><b class="num">${cntLate}</b></div>
-      <div class="att-kpi info"><small>ลา</small><b class="num">${cntLeave}</b></div>
-      <div class="att-kpi mute"><small>ยังไม่เช็ค/ขาด</small><b class="num">${unchecked + cntAbsent}</b></div>
+      <div class="att-kpi ok"><small>มาเรียน</small><b class="num" data-kpi="present">${st.cntPresent}</b></div>
+      <div class="att-kpi warn"><small>มาสาย</small><b class="num" data-kpi="late">${st.cntLate}</b></div>
+      <div class="att-kpi info"><small>ลา</small><b class="num" data-kpi="leave">${st.cntLeave}</b></div>
+      <div class="att-kpi mute"><small>ยังไม่เช็ค/ขาด</small><b class="num" data-kpi="absent">${st.unchecked + st.cntAbsent}</b></div>
     </div>
 
     <div class="att-prog-wrap">
       <div class="row-between sm">
-        <b>${esc(course.short)} · ห้อง ${esc(room)} (${total} คน)</b>
-        <span class="num muted">เข้าเรียน ${checkedTotal}/${total} คน (${pct}%)</span>
+        <b data-prog-title>${esc(st.course.short)} · ห้อง ${esc(prefs.room)} (${st.total} คน)</b>
+        <span class="num muted" data-prog-pct>เข้าเรียน ${st.checkedTotal}/${st.total} คน (${st.pct}%)</span>
       </div>
-      <div class="att-prog-bar"><div class="att-prog-fill" style="width:${pct}%"></div></div>
+      <div class="att-prog-bar"><div class="att-prog-fill" data-prog-fill style="transform:scaleX(${(st.pct / 100).toFixed(3)})"></div></div>
     </div>
 
     <div class="att-roster-tools">
       <input type="search" class="input" id="att-search" value="${esc(prefs.rosterSearch)}" placeholder="ค้นหาชื่อ เลขที่ หรือรหัสนักเรียน..." />
       <div class="att-filter-pills">
         ${[
-          ['all', `ทั้งหมด (${total})`],
-          ['unchecked', `ยังไม่เช็ค (${unchecked})`],
-          ['checked', `เช็คแล้ว (${checkedTotal})`],
-          ['issue', `สาย/ลา/ขาด (${cntLate + cntLeave + cntAbsent})`],
+          ['all', `ทั้งหมด (${st.total})`],
+          ['unchecked', `ยังไม่เช็ค (${st.unchecked})`],
+          ['checked', `เช็คแล้ว (${st.checkedTotal})`],
+          ['issue', `สาย/ลา/ขาด (${st.cntLate + st.cntLeave + st.cntAbsent})`],
         ].map(([k, lbl]) => `
           <button type="button" class="att-fpill ${prefs.rosterFilter === k ? 'active' : ''}" data-rf="${k}">${lbl}</button>
         `).join('')}
       </div>
     </div>
 
-    <div class="att-roster-list">
-      ${!rosterReady ? `
-        <div class="empty-box" style="padding:28px;">กำลังโหลดรายชื่อนักเรียนห้อง ${esc(room)}…</div>
-      ` : filtered.length ? filtered.map((s) => {
-        const r = recMap.get(s.code);
-        const st = r?.status || '';
-        const noFace = dbReady && !(s.d && s.d.length);
-        return `
-          <div class="att-stu-row ${st ? `st-${st}` : ''}">
-            <span class="att-stu-no num">${s.no ?? '-'}</span>
-            <img class="att-stu-av" src="${esc(avatarUrlOf(s))}" alt="" loading="lazy" />
-            <div class="att-stu-meta">
-              <div class="att-stu-name">${esc(s.name)} ${noFace ? '<span class="badge warn" style="font-size:10px;padding:1px 6px;">ยังไม่มีรูปหน้า</span>' : ''}</div>
-              <div class="att-stu-sub muted">
-                รหัส ${esc(s.code)}
-                ${r ? ` · <b>${r.time}</b> (${r.method === 'face' ? `สแกนหน้า ${r.confidence}%` : 'เช็คเอง'})` : ' · รอเช็คชื่อ'}
-              </div>
-            </div>
-            <div class="att-stu-acts">
-              <button type="button" class="att-st-btn p ${st === 'present' ? 'on' : ''}" data-mark="${esc(s.code)}" data-st="present" title="มาเรียน">มา</button>
-              <button type="button" class="att-st-btn l ${st === 'late' ? 'on' : ''}" data-mark="${esc(s.code)}" data-st="late" title="มาสาย">สาย</button>
-              <button type="button" class="att-st-btn v ${st === 'leave' ? 'on' : ''}" data-mark="${esc(s.code)}" data-st="leave" title="ลา">ลา</button>
-              <button type="button" class="att-st-btn a ${st === 'absent' ? 'on' : ''}" data-mark="${esc(s.code)}" data-st="absent" title="ขาดเรียน">ขาด</button>
-              ${isAdmin ? `<button type="button" class="att-st-btn cam" data-enroll="${esc(s.code)}" title="เพิ่มตัวอย่างใบหน้าให้ ${esc(s.name)}">📸</button>` : ''}
-            </div>
-          </div>
-        `;
-      }).join('') : crossHits.length ? `
-        <div class="att-cross-hint">ไม่พบในห้อง ${esc(room)} · แต่พบในห้องอื่นที่คุณครูสอน:</div>
-        ${crossHits.map((s) => `
-          <div class="att-stu-row">
-            <img class="att-stu-av" src="${esc(avatarUrlOf(s))}" alt="" />
-            <div class="att-stu-meta">
-              <div class="att-stu-name">${esc(s.name)}</div>
-              <div class="att-stu-sub muted">ห้อง ${esc(s.room)} · เลขที่ ${s.no ?? '-'} · รหัส ${esc(s.code)}</div>
-            </div>
-            <button type="button" class="btn xs soft" data-jump-room="${esc(s.room)}">สลับไปห้อง ${esc(s.room)}</button>
-          </div>
-        `).join('')}
-      ` : `<div class="empty-box" style="padding:24px;">ไม่พบนักเรียนตามตัวกรองนี้</div>`}
-    </div>
+    <div class="att-roster-list" id="att-roster-list"></div>
   `;
 
-  const searchInput = hostEl.querySelector('#att-search');
-  searchInput?.addEventListener('input', (e) => {
+  // Persistent search input with 100ms debounce (never destroys input focus!)
+  hostEl.querySelector('#att-search')?.addEventListener('input', (e) => {
     prefs.rosterSearch = e.target.value;
-    const pos = e.target.selectionStart;
-    renderRosterSection();
-    const fresh = el('#att-search');
-    if (fresh) { fresh.focus(); try { fresh.setSelectionRange(pos, pos); } catch {} }
+    clearTimeout(rosterSearchTimer);
+    if (!prefs.rosterSearch) { renderRosterListOnly(); return; }
+    rosterSearchTimer = setTimeout(renderRosterListOnly, 100);
   });
+
   hostEl.querySelectorAll('[data-rf]').forEach((b) => b.addEventListener('click', () => {
     prefs.rosterFilter = b.dataset.rf;
     savePrefs();
-    renderRosterSection();
+    hostEl.querySelectorAll('[data-rf]').forEach((x) => x.classList.toggle('active', x.dataset.rf === prefs.rosterFilter));
+    renderRosterListOnly();
   }));
-  hostEl.querySelectorAll('[data-mark]').forEach((b) => b.addEventListener('click', () => {
-    const stu = byCode.get(b.dataset.mark);
-    if (!stu) return;
-    const targetSt = b.dataset.st;
-    const curRec = recMap.get(stu.code);
-    if (curRec && curRec.status === targetSt) {
-      deleteStudentAttendance(stu.code);
-      activeHost?.toast?.(`ล้างสถานะเช็คชื่อ ${stu.name} แล้ว`);
-    } else {
-      recordStudentAttendance(stu, { status: targetSt, method: 'manual', confidence: 0 });
-      playBeep(targetSt === 'present' || targetSt === 'late', prefs.sound);
+
+  // Single delegated click handler for all student rows (zero per-row listener overhead!)
+  hostEl.querySelector('#att-roster-list')?.addEventListener('click', (e) => {
+    const markBtn = e.target.closest('[data-mark]');
+    if (markBtn) {
+      const stu = byCode.get(markBtn.dataset.mark);
+      if (!stu) return;
+      const targetSt = markBtn.dataset.st;
+      const curRec = getSessionRecordMap().get(stu.code);
+      if (curRec && curRec.status === targetSt) {
+        deleteStudentAttendance(stu.code);
+        activeHost?.toast?.(`ล้างสถานะเช็คชื่อ ${stu.name} แล้ว`);
+      } else {
+        recordStudentAttendance(stu, { status: targetSt, method: 'manual', confidence: 0 });
+        playBeep(targetSt === 'present' || targetSt === 'late', prefs.sound);
+      }
+      if (prefs.rosterFilter === 'all') {
+        patchSingleRosterRow(stu.code);
+        patchRosterSummary();
+      } else {
+        renderRosterListOnly();
+        patchRosterSummary();
+      }
+      return;
     }
-    renderRosterSection();
-  }));
-  hostEl.querySelectorAll('[data-jump-room]').forEach((b) => b.addEventListener('click', () => {
-    const targetRoom = b.dataset.jumpRoom;
-    const matchCourse = ATTENDANCE_COURSES.find((c) => c.rooms.includes(targetRoom));
-    if (matchCourse) {
-      prefs.courseId = matchCourse.id;
-      prefs.room = targetRoom;
-      prefs.rosterSearch = '';
+
+    const jumpBtn = e.target.closest('[data-jump-room]');
+    if (jumpBtn) {
+      const targetRoom = jumpBtn.dataset.jumpRoom;
+      const matchCourse = ATTENDANCE_COURSES.find((c) => c.rooms.includes(targetRoom));
+      if (matchCourse) {
+        prefs.courseId = matchCourse.id;
+        prefs.room = targetRoom;
+        prefs.rosterSearch = '';
+        savePrefs();
+        renderShell();
+      }
+      return;
+    }
+
+    const enrollBtn = e.target.closest('[data-enroll]');
+    if (enrollBtn) {
+      const stu = byCode.get(enrollBtn.dataset.enroll);
+      if (!stu) return;
+      const inp = document.createElement('input');
+      inp.type = 'file';
+      inp.accept = 'image/*';
+      inp.capture = 'user';
+      inp.onchange = () => { if (inp.files?.[0]) enrollFaceForStudent(stu, inp.files[0]); };
+      inp.click();
+    }
+  });
+
+  renderRosterListOnly();
+}
+
+/* ───────────────────────── Teacher Student CRUD Management View ───────────────────────── */
+function getNextSeatNoForRoom(room) {
+  let maxNo = 0;
+  for (let i = 0; i < students.length; i++) {
+    if (students[i].room === room && Number.isFinite(students[i].no) && students[i].no > maxNo) {
+      maxNo = students[i].no;
+    }
+  }
+  return maxNo + 1;
+}
+
+function getManagedRoomsForCourse(courseKey) {
+  if (courseKey === 'ALL') return ALL_TEACHER_ROOMS;
+  const c = ATTENDANCE_COURSES.find((x) => x.id === courseKey);
+  return c ? c.rooms : ALL_TEACHER_ROOMS;
+}
+
+function filterManagedStudents() {
+  const allowedRooms = prefs.stuRoom !== 'ALL'
+    ? new Set([prefs.stuRoom])
+    : new Set(getManagedRoomsForCourse(prefs.stuCourse));
+  const q = (prefs.stuSearch || '').trim().toLowerCase();
+
+  return students
+    .filter((s) => {
+      if (!allowedRooms.has(s.room)) return false;
+      const hasFace = Boolean((s.d && s.d.length) || s._nf > 0);
+      if (prefs.stuFilter === 'withFace' && !hasFace) return false;
+      if (prefs.stuFilter === 'noFace' && hasFace) return false;
+      if (prefs.stuFilter === 'custom' && !s._isCustomStudent && !s._edited) return false;
+      if (!q) return true;
+      return s.name.toLowerCase().includes(q)
+        || String(s.code).includes(q)
+        || String(s.room).toLowerCase().includes(q)
+        || String(s.no ?? '').includes(q);
+    })
+    .sort((a, b) => {
+      const rCmp = ALL_TEACHER_ROOMS.indexOf(a.room) - ALL_TEACHER_ROOMS.indexOf(b.room);
+      if (rCmp !== 0) return rCmp;
+      return (a.no ?? 999) - (b.no ?? 999) || String(a.code).localeCompare(String(b.code));
+    });
+}
+
+function patchStudentsManagerStats() {
+  const panel = el('#stu-mgr-root');
+  if (!panel) return;
+  const total = students.length;
+  const withFace = students.filter((s) => (s.d && s.d.length) || s._nf > 0).length;
+  const customCnt = students.filter((s) => s._isCustomStudent).length;
+  const deletedCnt = getDeletedBaseStudents().length;
+
+  const set = (sel, txt) => { const n = panel.querySelector(sel); if (n) n.textContent = String(txt); };
+  set('[data-sm-total]', total);
+  set('[data-sm-face]', withFace);
+  set('[data-sm-noface]', Math.max(0, total - withFace));
+  set('[data-sm-custom]', customCnt);
+
+  const restoreBtn = panel.querySelector('#stu-btn-restore');
+  if (restoreBtn) {
+    restoreBtn.classList.toggle('hidden', deletedCnt === 0);
+    restoreBtn.textContent = `กู้คืนที่ลบ (${deletedCnt})`;
+  }
+}
+
+function renderStudentsListBody() {
+  const listEl = el('#stu-mgr-list');
+  const countEl = el('#stu-mgr-showing');
+  if (!listEl) return;
+
+  if (!rosterReady) {
+    listEl.innerHTML = `<div class="empty-box" style="padding:32px;">กำลังเปิดฐานข้อมูลนักเรียน 13 ห้อง…</div>`;
+    return;
+  }
+
+  const list = filterManagedStudents();
+  const visible = list.slice(0, stuVisibleLimit);
+  if (countEl) {
+    countEl.textContent = `แสดง ${visible.length} จาก ${list.length} คน`;
+  }
+
+  if (!list.length) {
+    listEl.innerHTML = `
+      <div class="empty-box" style="padding:32px;">
+        ไม่พบนักเรียนตามตัวกรองนี้ · กดปุ่ม <b>"+ เพิ่มนักเรียน"</b> เพื่อเพิ่มรายชื่อใหม่ได้ทันที
+      </div>
+    `;
+    return;
+  }
+
+  const moreRemaining = list.length - visible.length;
+  listEl.innerHTML = `
+    ${visible.map((s) => {
+      const hasFace = Boolean((s.d && s.d.length) || s._nf > 0);
+      return `
+        <div class="stu-row" data-stu-code="${esc(s.code)}">
+          <span class="att-stu-no num">${s.no ?? '-'}</span>
+          <img class="att-stu-av" src="${esc(avatarUrlOf(s))}" alt="" loading="lazy" decoding="async" />
+          <div class="att-stu-meta">
+            <div class="att-stu-name">
+              <span>${esc(s.name)}</span>
+              <span class="badge pri" style="font-size:10.5px;padding:1px 7px;">${esc(s.room)}</span>
+              ${s._isCustomStudent ? '<span class="badge ok" style="font-size:10px;padding:1px 6px;">เพิ่มเอง</span>' : ''}
+              ${!hasFace ? '<span class="badge warn" style="font-size:10px;padding:1px 6px;">ยังไม่มีรูปสแกน</span>' : ''}
+            </div>
+            <div class="att-stu-sub muted">
+              รหัส ${esc(s.code)} · ${hasFace ? 'พร้อมสแกนหน้า AI' : 'รอเพิ่มรูปใบหน้า'}
+            </div>
+          </div>
+          <div class="stu-row-acts">
+            <button type="button" class="btn xs soft" data-sm-face="${esc(s.code)}" title="เพิ่มหรืออัปเดตรูปใบหน้าสำหรับสแกน">📸 รูปสแกน</button>
+            <button type="button" class="btn xs" data-sm-edit="${esc(s.code)}" title="แก้ไขข้อมูลนักเรียน">แก้ไข</button>
+            <button type="button" class="btn xs danger" data-sm-del="${esc(s.code)}" title="ลบนักเรียนออกจากระบบ">ลบ</button>
+          </div>
+        </div>
+      `;
+    }).join('')}
+    ${moreRemaining > 0 ? `
+      <div style="text-align:center;padding:8px 0 2px;">
+        <button type="button" class="btn sm" id="stu-btn-more">แสดงเพิ่มอีก ${Math.min(100, moreRemaining)} คน (เหลืออีก ${moreRemaining} คน)</button>
+      </div>
+    ` : ''}
+  `;
+}
+
+function openStudentFormModal(existing = null) {
+  const isEdit = Boolean(existing);
+  const defRoom = existing?.room
+    || (prefs.stuRoom !== 'ALL' ? prefs.stuRoom : prefs.room)
+    || 'ม.3/2';
+  const defNo = existing ? (existing.no ?? '') : getNextSeatNoForRoom(defRoom);
+  const defCode = existing?.code || '';
+
+  activeHost?.openModal?.(
+    isEdit ? `แก้ไขข้อมูลนักเรียน · ${existing.name}` : 'เพิ่มนักเรียนใหม่เข้าห้องเรียน',
+    `
+      <form id="stu-crud-form" class="stack-sm">
+        <div class="stu-form-grid">
+          <label class="field">
+            <span>ห้องเรียน *</span>
+            <select class="input" name="room" id="sf-room" required>
+              ${ALL_TEACHER_ROOMS.map((rm) => `<option value="${esc(rm)}" ${rm === defRoom ? 'selected' : ''}>${esc(rm)}</option>`).join('')}
+            </select>
+          </label>
+          <label class="field">
+            <span>เลขที่</span>
+            <input type="number" min="1" max="99" class="input" name="no" id="sf-no" value="${esc(defNo)}" placeholder="เช่น 41" />
+          </label>
+        </div>
+
+        <label class="field">
+          <span>รหัสประจำตัวนักเรียน *</span>
+          <input type="text" class="input" name="code" id="sf-code" value="${esc(defCode)}" ${isEdit ? 'readonly' : ''} placeholder="เช่น 15999 (ห้ามซ้ำ)" required />
+        </label>
+
+        <label class="field">
+          <span>ชื่อ-นามสกุล *</span>
+          <input type="text" class="input" name="name" id="sf-name" value="${esc(existing?.name || '')}" placeholder="เช่น เด็กชายสมชาย ใจดี" required />
+        </label>
+
+        <div class="field">
+          <span>รูปใบหน้าสำหรับสแกน AI (ไม่บังคับ — อัปโหลดหรือถ่ายได้เลย)</span>
+          <div class="stu-photo-picker">
+            <img id="sf-preview" class="stu-form-av" src="${esc(existing ? avatarUrlOf(existing) : AVATAR_FALLBACK)}" alt="" />
+            <div class="flex1">
+              <input type="file" id="sf-file" accept="image/*" capture="user" class="input" />
+              <div class="muted sm" style="margin-top:4px;">ใช้รูปหน้าตรงเห็นชัดเจน ระบบจะสกัดโครงหน้า 106 จุดให้อัตโนมัติทันที</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row-between" style="padding-top:6px;">
+          <button type="button" class="btn ghost" id="sf-cancel">ยกเลิก</button>
+          <button type="submit" class="btn primary" id="sf-submit">${isEdit ? 'บันทึกการแก้ไข' : '+ เพิ่มนักเรียนเข้าห้อง'}</button>
+        </div>
+      </form>
+    `,
+    (modalEl) => {
+      const form = modalEl.querySelector('#stu-crud-form');
+      const roomSel = modalEl.querySelector('#sf-room');
+      const noInput = modalEl.querySelector('#sf-no');
+      const fileInput = modalEl.querySelector('#sf-file');
+      const previewImg = modalEl.querySelector('#sf-preview');
+      let pendingFile = null;
+
+      if (!isEdit) {
+        roomSel?.addEventListener('change', () => {
+          if (noInput) noInput.value = String(getNextSeatNoForRoom(roomSel.value));
+        });
+      }
+
+      fileInput?.addEventListener('change', () => {
+        const f = fileInput.files?.[0];
+        pendingFile = f || null;
+        if (f && previewImg) {
+          const u = URL.createObjectURL(f);
+          previewImg.src = u;
+          previewImg.onload = () => URL.revokeObjectURL(u);
+        }
+      });
+
+      modalEl.querySelector('#sf-cancel')?.addEventListener('click', () => activeHost?.closeModal?.());
+
+      form?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const code = modalEl.querySelector('#sf-code')?.value.trim();
+        const name = modalEl.querySelector('#sf-name')?.value.trim();
+        const room = roomSel?.value || 'ม.3/2';
+        const no = noInput?.value.trim();
+
+        if (!code || !name) {
+          activeHost?.toast?.('กรุณากรอกรหัสนักเรียนและชื่อ-นามสกุลให้ครบครับ', 'err');
+          return;
+        }
+        if (!isEdit && byCode.has(code)) {
+          activeHost?.toast?.(`รหัสนักเรียน ${code} มีอยู่ในระบบแล้ว กรุณาใช้รหัสอื่น`, 'err');
+          return;
+        }
+
+        const submitBtn = modalEl.querySelector('#sf-submit');
+        if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = pendingFile ? 'กำลังบันทึก & สกัดโครงหน้า AI…' : 'กำลังบันทึก…'; }
+
+        const savedStu = saveStudentRecord({ code, no, name, room }, { isNew: !isEdit });
+        if (pendingFile && savedStu) {
+          await enrollFaceForStudent(savedStu, pendingFile, { silentToast: true });
+        }
+        activeHost?.closeModal?.();
+        notifyDbViewUpdated();
+        activeHost?.toast?.(
+          isEdit
+            ? `อัปเดตข้อมูล ${name} เรียบร้อย`
+            : `เพิ่ม ${name} (ห้อง ${room}) เข้าระบบแล้ว${pendingFile ? ' พร้อมสแกนหน้าได้ทันที!' : ''}`,
+          'ok',
+        );
+      });
+    },
+  );
+}
+
+function openDeletedStudentsModal() {
+  const deleted = getDeletedBaseStudents();
+  activeHost?.openModal?.(
+    `นักเรียนที่ถูกลบออกจากรายชื่อ (${deleted.length} คน)`,
+    deleted.length ? `
+      <div class="stack-sm">
+        ${deleted.map((s) => `
+          <div class="st-row">
+            <img class="att-stu-av" src="${esc(avatarUrlOf(s))}" alt="" />
+            <div class="flex1">
+              <b>${esc(s.name)}</b>
+              <div class="muted sm">ห้อง ${esc(s.room)} · เลขที่ ${s.no ?? '-'} · รหัส ${esc(s.code)}</div>
+            </div>
+            <button type="button" class="btn xs primary" data-restore-stu="${esc(s.code)}">กู้คืน</button>
+          </div>
+        `).join('')}
+      </div>
+    ` : '<div class="empty-box">ไม่มีนักเรียนที่ถูกลบ</div>',
+    (modalEl) => {
+      modalEl.querySelectorAll('[data-restore-stu]').forEach((btn) => btn.addEventListener('click', () => {
+        const code = btn.dataset.restoreStu;
+        restoreDeletedStudent(code);
+        activeHost?.toast?.('กู้คืนรายชื่อนักเรียนกลับเข้าห้องเรียบร้อย', 'ok');
+        notifyDbViewUpdated();
+        const remaining = getDeletedBaseStudents();
+        if (!remaining.length) activeHost?.closeModal?.();
+        else openDeletedStudentsModal();
+      }));
+    },
+  );
+}
+
+function renderTeacherModeTabsHtml(activeTab) {
+  return `
+    <div class="att-mode-bar" role="tablist" aria-label="สลับมุมมองระบบเช็คชื่อ">
+      <button type="button" class="att-mode-tab ${activeTab === 'roster' ? 'active' : ''}" data-tview="roster">เช็คชื่อ + รายชื่อ</button>
+      <button type="button" class="att-mode-tab ${activeTab === 'kiosk' ? 'active' : ''}" data-tview="kiosk">สแกนเปล่า (จอนักเรียน)</button>
+      <button type="button" class="att-mode-tab ${activeTab === 'students' ? 'active' : ''}" data-tview="students">จัดการนักเรียน (เพิ่ม/ลบ)</button>
+    </div>
+  `;
+}
+
+function bindTeacherModeTabs() {
+  activeRoot?.querySelectorAll('[data-tview]').forEach((b) => b.addEventListener('click', () => {
+    const next = b.dataset.tview;
+    if (currentMountMode === 'students' && next !== 'students') {
+      prefs.teacherView = next;
       savePrefs();
-      renderShell();
+      window.location.hash = '#attendance';
+      return;
     }
-  }));
-  hostEl.querySelectorAll('[data-enroll]').forEach((b) => b.addEventListener('click', () => {
-    const stu = byCode.get(b.dataset.enroll);
-    if (!stu) return;
-    const inp = document.createElement('input');
-    inp.type = 'file';
-    inp.accept = 'image/*';
-    inp.capture = 'user';
-    inp.onchange = () => { if (inp.files?.[0]) enrollFaceForStudent(stu, inp.files[0]); };
-    inp.click();
+    prefs.teacherView = next;
+    savePrefs();
+    renderShell();
+    if (next === 'students') {
+      stopCamera(false);
+      ensureDbLoaded({ needVectors: false, needAvatars: true });
+    } else {
+      ensureDbLoaded({ needVectors: true, needAvatars: true });
+      preloadModels().catch(() => {});
+      if (!cameraReady) startCamera();
+    }
   }));
 }
 
+function renderStudentsManagerShell() {
+  if (!activeRoot) return;
+  const rooms = getManagedRoomsForCourse(prefs.stuCourse);
+  if (prefs.stuRoom !== 'ALL' && !rooms.includes(prefs.stuRoom)) {
+    prefs.stuRoom = 'ALL';
+  }
+  const deletedCnt = getDeletedBaseStudents().length;
+
+  activeRoot.innerHTML = `
+    <section class="att-page" id="stu-mgr-root">
+      ${!embeddedStudentsMode ? `
+        <div class="att-header card">
+          <div class="att-head-top">
+            <div>
+              <div class="row-wrap" style="gap:8px;margin-bottom:4px;">
+                <span class="badge pri">จัดการรายชื่อนักเรียน 13 ห้อง</span>
+                <span class="badge ok">ซิงก์สแกนหน้าอัตโนมัติ</span>
+              </div>
+              <h1 class="att-h1">จัดการรายชื่อนักเรียน</h1>
+              <p class="muted sm">เพิ่มนักเรียนใหม่ แก้ไขข้อมูล เพิ่มรูปสแกนโครงหน้า หรือลบนักเรียนที่ย้ายออกได้ด้วยตัวเองทันที</p>
+            </div>
+            <div class="att-head-actions">
+              <button type="button" class="btn sm ghost ${deletedCnt ? '' : 'hidden'}" id="stu-btn-restore">กู้คืนที่ลบ (${deletedCnt})</button>
+              <button type="button" class="btn sm primary" id="stu-btn-add">+ เพิ่มนักเรียนใหม่</button>
+            </div>
+          </div>
+          ${currentMountMode === 'attendance' ? renderTeacherModeTabsHtml('students') : `
+            <div class="att-mode-bar">
+              <a href="#attendance" class="att-mode-tab">← ไปหน้าสแกนเช็คชื่อ</a>
+              <span class="att-mode-tab active">จัดการนักเรียน (เพิ่ม/ลบ)</span>
+            </div>
+          `}
+        </div>
+      ` : `
+        <div class="row-between" style="margin-bottom:2px;">
+          <div>
+            <h2 style="font-size:18px;font-weight:800;">รายชื่อนักเรียน 13 ห้อง (เพิ่ม / แก้ไข / ลบ / สแกนหน้า)</h2>
+            <p class="muted sm">เปลี่ยนแปลงที่นี่มีผลกับหน้าสแกนหน้าเช็คชื่อทันที และซิงก์ขึ้น Google Sheets อัตโนมัติ</p>
+          </div>
+          <div class="row-wrap" style="gap:8px;">
+            <button type="button" class="btn sm ghost ${deletedCnt ? '' : 'hidden'}" id="stu-btn-restore">กู้คืนที่ลบ (${deletedCnt})</button>
+            <button type="button" class="btn sm primary" id="stu-btn-add">+ เพิ่มนักเรียนใหม่</button>
+          </div>
+        </div>
+      `}
+
+      <div class="att-db-loader hidden" id="att-db-loader">
+        <div class="row-between sm">
+          <b data-ld-title>กำลังเปิดรายชื่อนักเรียน…</b>
+          <span class="num" data-ld-pct>0%</span>
+        </div>
+        <div class="muted sm" data-ld-sub>โหลดครั้งเดียว เก็บในเครื่องถาวร</div>
+        <div class="att-ld-track"><div class="att-ld-fill" data-ld-fill></div></div>
+      </div>
+
+      <div class="att-kpi-strip stu-kpi-strip">
+        <div class="att-kpi info"><small>นักเรียนทั้งหมด</small><b class="num" data-sm-total>${students.length}</b></div>
+        <div class="att-kpi ok"><small>พร้อมสแกนหน้า AI</small><b class="num" data-sm-face>0</b></div>
+        <div class="att-kpi warn"><small>ยังไม่มีรูปหน้า</small><b class="num" data-sm-noface>0</b></div>
+        <div class="att-kpi mute"><small>เพิ่มเองใหม่</small><b class="num" data-sm-custom>0</b></div>
+      </div>
+
+      <div class="card stu-mgr-card">
+        <div class="att-picker-block" style="border-top:0;padding-top:0;">
+          <div class="att-picker-row">
+            <span class="att-picker-lbl">กลุ่มวิชา</span>
+            <div class="att-course-pills">
+              <button type="button" class="att-cpill ${prefs.stuCourse === 'ALL' ? 'active' : ''}" data-sm-course="ALL">
+                <i class="att-cdot" style="--c-acc:#4483a3"></i>
+                <span>ทั้งหมด</span>
+                <small>13 ห้อง</small>
+              </button>
+              ${ATTENDANCE_COURSES.map((c) => `
+                <button type="button" class="att-cpill ${prefs.stuCourse === c.id ? 'active' : ''}" data-sm-course="${esc(c.id)}" style="--c-acc:${c.accent}">
+                  <i class="att-cdot"></i>
+                  <span>${esc(c.short)}</span>
+                  <small>${c.rooms.length} ห้อง</small>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="att-picker-row">
+            <span class="att-picker-lbl">ห้องเรียน</span>
+            <div class="att-room-pills">
+              <button type="button" class="att-rpill ${prefs.stuRoom === 'ALL' ? 'active' : ''}" data-sm-room="ALL">ทุกห้อง</button>
+              ${rooms.map((rm) => `
+                <button type="button" class="att-rpill ${prefs.stuRoom === rm ? 'active' : ''}" data-sm-room="${esc(rm)}">${esc(rm)}</button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+
+        <div class="stu-mgr-toolbar">
+          <input type="search" class="input flex1" id="stu-mgr-search" value="${esc(prefs.stuSearch)}" placeholder="ค้นหาชื่อ-นามสกุล เลขที่ รหัสนักเรียน หรือห้อง..." />
+          <div class="att-filter-pills">
+            ${[
+              ['all', 'ทั้งหมด'],
+              ['withFace', 'มีรูปสแกน'],
+              ['noFace', 'ยังไม่มีรูป'],
+              ['custom', 'เพิ่ม/แก้ไขเอง'],
+            ].map(([k, lbl]) => `
+              <button type="button" class="att-fpill ${prefs.stuFilter === k ? 'active' : ''}" data-sm-filter="${k}">${lbl}</button>
+            `).join('')}
+          </div>
+          <span class="muted sm num" id="stu-mgr-showing"></span>
+        </div>
+
+        <div class="stu-mgr-list" id="stu-mgr-list"></div>
+      </div>
+    </section>
+  `;
+
+  bindTeacherModeTabs();
+
+  el('#stu-btn-add')?.addEventListener('click', () => openStudentFormModal(null));
+  el('#stu-btn-restore')?.addEventListener('click', openDeletedStudentsModal);
+
+  activeRoot.querySelectorAll('[data-sm-course]').forEach((b) => b.addEventListener('click', () => {
+    prefs.stuCourse = b.dataset.smCourse;
+    prefs.stuRoom = 'ALL';
+    stuVisibleLimit = 80;
+    savePrefs();
+    renderStudentsManagerShell();
+  }));
+
+  activeRoot.querySelectorAll('[data-sm-room]').forEach((b) => b.addEventListener('click', () => {
+    prefs.stuRoom = b.dataset.smRoom;
+    stuVisibleLimit = 80;
+    savePrefs();
+    activeRoot.querySelectorAll('[data-sm-room]').forEach((x) => x.classList.toggle('active', x.dataset.smRoom === prefs.stuRoom));
+    renderStudentsListBody();
+  }));
+
+  activeRoot.querySelectorAll('[data-sm-filter]').forEach((b) => b.addEventListener('click', () => {
+    prefs.stuFilter = b.dataset.smFilter;
+    stuVisibleLimit = 80;
+    savePrefs();
+    activeRoot.querySelectorAll('[data-sm-filter]').forEach((x) => x.classList.toggle('active', x.dataset.smFilter === prefs.stuFilter));
+    renderStudentsListBody();
+  }));
+
+  el('#stu-mgr-search')?.addEventListener('input', (e) => {
+    prefs.stuSearch = e.target.value;
+    stuVisibleLimit = 80;
+    clearTimeout(stuSearchTimer);
+    if (!prefs.stuSearch) { renderStudentsListBody(); return; }
+    stuSearchTimer = setTimeout(renderStudentsListBody, 110);
+  });
+
+  // Single delegated click handler for Edit / Face / Delete / Show More
+  el('#stu-mgr-list')?.addEventListener('click', (e) => {
+    if (e.target.closest('#stu-btn-more')) {
+      stuVisibleLimit += 100;
+      renderStudentsListBody();
+      return;
+    }
+    const editBtn = e.target.closest('[data-sm-edit]');
+    if (editBtn) {
+      const stu = byCode.get(editBtn.dataset.smEdit);
+      if (stu) openStudentFormModal(stu);
+      return;
+    }
+    const faceBtn = e.target.closest('[data-sm-face]');
+    if (faceBtn) {
+      const stu = byCode.get(faceBtn.dataset.smFace);
+      if (!stu) return;
+      const inp = document.createElement('input');
+      inp.type = 'file';
+      inp.accept = 'image/*';
+      inp.capture = 'user';
+      inp.onchange = () => { if (inp.files?.[0]) enrollFaceForStudent(stu, inp.files[0]); };
+      inp.click();
+      return;
+    }
+    const delBtn = e.target.closest('[data-sm-del]');
+    if (delBtn) {
+      const stu = byCode.get(delBtn.dataset.smDel);
+      if (!stu) return;
+      if (!window.confirm(`ยืนยันลบ "${stu.name}" (ห้อง ${stu.room}) ออกจากรายชื่อและระบบสแกนหน้าหรือไม่?`)) return;
+      deleteStudentRecord(stu.code);
+      patchStudentsManagerStats();
+      renderStudentsListBody();
+      activeHost?.toast?.(`ลบ ${stu.name} ออกจากรายชื่อแล้ว`, 'ok');
+    }
+  });
+
+  patchStudentsManagerStats();
+  renderStudentsListBody();
+}
+
+/* ───────────────────────── Pure Student Scan Kiosk Shell ───────────────────────── */
+function renderPureKioskShell() {
+  if (!activeRoot) return;
+  ensureValidRoom();
+  const course = getSelectedCourse();
+  const adminPreview = isAdminUser();
+
+  activeRoot.innerHTML = `
+    <section class="att-kiosk-page">
+      <div class="att-kiosk-card-wrap card">
+        <div class="att-kiosk-head">
+          <div>
+            <h1 class="att-kiosk-title">สแกนหน้าเช็คชื่อ</h1>
+            <p class="muted sm">${esc(course.title)} · ห้อง ${esc(prefs.room)}</p>
+          </div>
+          ${adminPreview ? `<button type="button" class="btn xs soft" id="att-kiosk-exit">← กลับโหมดครู</button>` : ''}
+        </div>
+
+        <div class="att-kiosk-pickers">
+          <div class="att-course-pills">
+            ${ATTENDANCE_COURSES.map((c) => `
+              <button type="button" class="att-cpill att-cpill-compact ${c.id === prefs.courseId ? 'active' : ''}" data-att-course="${esc(c.id)}" style="--c-acc:${c.accent}">
+                <i class="att-cdot"></i>
+                <span>${esc(c.short)}</span>
+              </button>
+            `).join('')}
+          </div>
+          <div class="att-room-pills">
+            ${course.rooms.map((rm) => `
+              <button type="button" class="att-rpill ${rm === prefs.room ? 'active' : ''}" data-att-room="${esc(rm)}">${esc(rm)}</button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="att-db-loader hidden" id="att-db-loader">
+          <div class="row-between sm">
+            <b data-ld-title>กำลังเตรียมระบบสแกนหน้า…</b>
+            <span class="num" data-ld-pct>0%</span>
+          </div>
+          <div class="muted sm" data-ld-sub>โหลดครั้งเดียว เก็บในเครื่องถาวร</div>
+          <div class="att-ld-track"><div class="att-ld-fill" data-ld-fill></div></div>
+        </div>
+
+        <div class="att-cam-topbar">
+          <div class="att-status-pill" id="att-cam-status">
+            <i class="att-sdot"></i>
+            <span>กำลังเตรียมกล้องและโมเดล AI…</span>
+          </div>
+          <button type="button" class="btn xs ghost" id="att-btn-sound">${prefs.sound ? '🔊' : '🔇'}</button>
+        </div>
+
+        <div class="att-cam-stage ${prefs.mirror && prefs.facing === 'user' ? 'mirror' : ''}" id="att-cam">
+          <video id="att-video" autoplay playsinline muted></video>
+          <canvas id="att-overlay"></canvas>
+          <div class="att-face-pill hidden" id="att-face-pill"></div>
+          <div class="att-cam-guide" aria-hidden="true"></div>
+        </div>
+
+        <div class="att-cam-controls att-kiosk-controls">
+          <button type="button" class="btn sm primary" id="att-btn-cam">${cameraReady ? 'ปิดกล้อง' : 'เปิดกล้องสแกน'}</button>
+          <button type="button" class="btn sm" id="att-btn-snap">สแกนทันที</button>
+          <button type="button" class="btn sm" id="att-btn-flip">สลับกล้อง</button>
+          <button type="button" class="btn sm" id="att-btn-upload">อัปโหลดรูป</button>
+          <input type="file" id="att-file-scan" accept="image/*" hidden />
+        </div>
+
+        <div id="att-match-slot"></div>
+      </div>
+
+      ${!adminPreview ? `
+        <div class="att-kiosk-foot">
+          <button type="button" class="att-teacher-link" id="att-open-teacher-login">
+            สำหรับคุณครู: เข้าสู่ระบบเพื่อดูรายชื่อและจัดการนักเรียน
+          </button>
+        </div>
+      ` : ''}
+    </section>
+  `;
+
+  el('#att-kiosk-exit')?.addEventListener('click', () => {
+    prefs.teacherView = 'roster';
+    savePrefs();
+    renderShell();
+  });
+  el('#att-open-teacher-login')?.addEventListener('click', () => activeHost?.openLogin?.());
+
+  bindSharedCameraAndPickerControls();
+  renderMatchCard();
+  reattachLiveVideoIfActive();
+}
+
+/* ───────────────────────── Teacher Full Split Attendance Shell ───────────────────────── */
 function openHistorySummaryModal() {
   const logs = getAttendanceLogs();
   const groups = new Map();
@@ -2642,7 +3667,57 @@ function openHistorySummaryModal() {
   });
 }
 
-function renderShell() {
+function bindSharedCameraAndPickerControls() {
+  activeRoot.querySelectorAll('[data-att-course]').forEach((btn) => btn.addEventListener('click', () => {
+    prefs.courseId = btn.dataset.attCourse;
+    ensureValidRoom();
+    prefs.rosterSearch = '';
+    lockedStudent = null;
+    savePrefs();
+    renderShell();
+  }));
+  activeRoot.querySelectorAll('[data-att-room]').forEach((btn) => btn.addEventListener('click', () => {
+    prefs.room = btn.dataset.attRoom;
+    prefs.rosterSearch = '';
+    lockedStudent = null;
+    savePrefs();
+    renderShell();
+  }));
+  el('#att-btn-cam')?.addEventListener('click', () => {
+    if (cameraReady) stopCamera(true);
+    else startCamera();
+  });
+  el('#att-btn-snap')?.addEventListener('click', snapNow);
+  el('#att-btn-flip')?.addEventListener('click', () => {
+    prefs.facing = prefs.facing === 'user' ? 'environment' : 'user';
+    savePrefs();
+    if (cameraReady) startCamera();
+    else activeHost?.toast?.(prefs.facing === 'user' ? 'ตั้งเป็นกล้องหน้าแล้ว' : 'ตั้งเป็นกล้องหลังแล้ว');
+  });
+  el('#att-btn-upload')?.addEventListener('click', () => el('#att-file-scan')?.click());
+  el('#att-file-scan')?.addEventListener('change', (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (f) scanPhotoFile(f);
+  });
+  el('#att-btn-sound')?.addEventListener('click', () => {
+    prefs.sound = !prefs.sound;
+    savePrefs();
+    const b = el('#att-btn-sound');
+    if (b) b.textContent = isStudentKioskView() ? (prefs.sound ? '🔊' : '🔇') : (prefs.sound ? '🔊 เสียงเปิด' : '🔇 ปิดเสียง');
+  });
+}
+
+function reattachLiveVideoIfActive() {
+  if (stream && cameraReady) {
+    const v = el('#att-video');
+    if (v) { v.srcObject = stream; v.play().catch(() => {}); }
+    el('#att-cam')?.classList.add('live');
+    setCamStatus(modelsReady && dbReady ? 'พร้อมสแกนโครงหน้าอัตโนมัติ' : 'กล้องเปิดแล้ว · กำลังโหลด AI…', 'live');
+  }
+}
+
+function renderTeacherRosterShell() {
   if (!activeRoot) return;
   ensureValidRoom();
   const course = getSelectedCourse();
@@ -2654,10 +3729,10 @@ function renderShell() {
           <div>
             <div class="row-wrap" style="gap:8px;margin-bottom:4px;">
               <span class="badge pri">InsightFace 106 จุด + ArcFace 512 มิติ</span>
-              <span class="badge ok">13 ห้องเรียน · 491 คน</span>
+              <span class="badge ok">13 ห้องเรียน · ${students.length || getActiveStudentCountEstimate()} คน</span>
             </div>
             <h1 class="att-h1">สแกนหน้าเช็คชื่อเข้าเรียน</h1>
-            <p class="muted sm">ระบบเดียวกับห้องพยาบาลโรงเรียนนิคมวิทยา · เลือกรายวิชาและห้องเรียนด้านล่างเพื่อเริ่มสแกนได้ทันที</p>
+            <p class="muted sm">โหมดคุณครู · เลือกรายวิชาและห้องเรียนเพื่อสแกนหรือเช็คชื่อได้ทันที</p>
           </div>
           <div class="att-head-actions">
             <label class="att-date-box">
@@ -2668,6 +3743,8 @@ function renderShell() {
             <button type="button" class="btn sm primary" id="att-btn-export">ส่งออก Excel (CSV)</button>
           </div>
         </div>
+
+        ${renderTeacherModeTabsHtml('roster')}
 
         <div class="att-picker-block">
           <div class="att-picker-row">
@@ -2704,7 +3781,6 @@ function renderShell() {
       </div>
 
       <div class="att-workspace">
-        <!-- Left: Live Biometric Camera Scanner -->
         <div class="att-cam-col card">
           <div class="att-cam-topbar">
             <div class="att-status-pill" id="att-cam-status">
@@ -2740,37 +3816,21 @@ function renderShell() {
           <div id="att-match-slot"></div>
         </div>
 
-        <!-- Right: Live Classroom Roster & Roll Call -->
         <div class="att-roster-col card" id="att-roster-panel"></div>
       </div>
     </section>
   `;
 
-  // Bind controls
+  bindTeacherModeTabs();
   el('#att-date')?.addEventListener('change', (e) => {
     prefs.date = e.target.value || todayIso();
     savePrefs();
-    renderRosterSection();
+    renderRosterListOnly();
+    patchRosterSummary();
     renderMatchCard();
   });
   el('#att-btn-history')?.addEventListener('click', openHistorySummaryModal);
   el('#att-btn-export')?.addEventListener('click', exportCurrentRoomCsv);
-
-  activeRoot.querySelectorAll('[data-att-course]').forEach((btn) => btn.addEventListener('click', () => {
-    prefs.courseId = btn.dataset.attCourse;
-    ensureValidRoom();
-    prefs.rosterSearch = '';
-    lockedStudent = null;
-    savePrefs();
-    renderShell();
-  }));
-  activeRoot.querySelectorAll('[data-att-room]').forEach((btn) => btn.addEventListener('click', () => {
-    prefs.room = btn.dataset.attRoom;
-    prefs.rosterSearch = '';
-    lockedStudent = null;
-    savePrefs();
-    renderShell();
-  }));
 
   el('#att-tog-status')?.addEventListener('click', () => {
     prefs.defaultStatus = prefs.defaultStatus === 'present' ? 'late' : 'present';
@@ -2791,74 +3851,89 @@ function renderShell() {
     }
   });
 
-  el('#att-btn-cam')?.addEventListener('click', () => {
-    if (cameraReady) stopCamera(true);
-    else startCamera();
-  });
-  el('#att-btn-snap')?.addEventListener('click', snapNow);
-  el('#att-btn-flip')?.addEventListener('click', () => {
-    prefs.facing = prefs.facing === 'user' ? 'environment' : 'user';
-    savePrefs();
-    if (cameraReady) startCamera();
-    else activeHost?.toast?.(prefs.facing === 'user' ? 'ตั้งเป็นกล้องหน้าแล้ว' : 'ตั้งเป็นกล้องหลังแล้ว');
-  });
-  el('#att-btn-upload')?.addEventListener('click', () => el('#att-file-scan')?.click());
-  el('#att-file-scan')?.addEventListener('change', (e) => {
-    const f = e.target.files?.[0];
-    e.target.value = '';
-    if (f) scanPhotoFile(f);
-  });
-  el('#att-btn-sound')?.addEventListener('click', () => {
-    prefs.sound = !prefs.sound;
-    savePrefs();
-    const b = el('#att-btn-sound');
-    if (b) b.textContent = prefs.sound ? '🔊 เสียงเปิด' : '🔇 ปิดเสียง';
-  });
-
+  bindSharedCameraAndPickerControls();
   renderMatchCard();
   renderRosterSection();
+  reattachLiveVideoIfActive();
+}
 
-  // Re-attach live video stream if camera was already active before re-rendering shell
-  if (stream && cameraReady) {
-    const v = el('#att-video');
-    if (v) { v.srcObject = stream; v.play().catch(() => {}); }
-    el('#att-cam')?.classList.add('live');
-    setCamStatus(modelsReady && dbReady ? 'พร้อมสแกนโครงหน้าอัตโนมัติ' : 'กล้องเปิดแล้ว · กำลังโหลด AI…', 'live');
+function renderShell() {
+  if (!activeRoot) return;
+  if (isStudentsManagerView()) {
+    renderStudentsManagerShell();
+  } else if (isStudentKioskView()) {
+    renderPureKioskShell();
+  } else {
+    renderTeacherRosterShell();
   }
 }
 
-export async function mountAttendanceView(root, host, initialCourseId = '') {
+export async function mountAttendanceView(root, host, initialCourseId = '', initialRoom = '') {
   activeRoot = root;
   activeHost = host;
+  currentMountMode = 'attendance';
+  embeddedStudentsMode = false;
   mounted = true;
   if (initialCourseId && ATTENDANCE_COURSES.some((c) => c.id === initialCourseId)) {
     prefs.courseId = initialCourseId;
     ensureValidRoom();
     savePrefs();
   }
+  if (initialRoom && ALL_TEACHER_ROOMS.includes(initialRoom)) {
+    const matchCourse = ATTENDANCE_COURSES.find((c) => c.rooms.includes(initialRoom));
+    if (matchCourse) prefs.courseId = matchCourse.id;
+    prefs.room = initialRoom;
+    savePrefs();
+  }
+  document.removeEventListener('visibilitychange', onDocVisibilityChange);
+  document.addEventListener('visibilitychange', onDocVisibilityChange);
+
   renderShell();
 
-  // Kick off encrypted 491-student DB + parallel AI model preload + live camera simultaneously!
-  ensureDbLoaded();
+  if (isStudentsManagerView()) {
+    stopCamera(false);
+    ensureDbLoaded({ needVectors: false, needAvatars: true });
+    return;
+  }
+
+  // Parallel DB + AI preload + camera startup
+  ensureDbLoaded({ needVectors: true, needAvatars: true });
   preloadModels((stage) => {
-    if (!mounted) return;
+    if (!mounted || isStudentsManagerView()) return;
     if (stage === 'detector' && cameraReady) {
       setCamStatus(dbReady && modelsReady ? 'พร้อมสแกนโครงหน้าอัตโนมัติ' : 'ตรวจโครงหน้าแล้ว · กำลังเปิด ArcFace…', 'live');
-      scheduleScan(120);
+      scheduleScan(110);
     } else if (stage === 'ready' && cameraReady) {
       setCamStatus(dbReady ? 'พร้อมสแกนโครงหน้าอัตโนมัติ' : 'โมเดล AI พร้อมแล้ว · กำลังเตรียมรายชื่อ…', 'live');
-      scheduleScan(120);
+      scheduleScan(110);
     }
   }).catch((err) => {
     console.warn('Attendance model preload warning:', err);
-    if (mounted) setCamStatus('โหลดโมเดล AI ไม่สำเร็จ · เช็คชื่อด้วยมือด้านข้างได้ทันที', 'warn');
+    if (mounted && !isStudentsManagerView()) {
+      setCamStatus('โหลดโมเดล AI ไม่สำเร็จ · กดรีเฟรชเพื่อลองใหม่', 'warn');
+    }
   });
 
   if (!cameraReady) startCamera();
 }
 
+export async function mountStudentsView(root, host, { embedded = false } = {}) {
+  stopCamera(false);
+  activeRoot = root;
+  activeHost = host;
+  currentMountMode = 'students';
+  embeddedStudentsMode = Boolean(embedded);
+  mounted = true;
+  renderStudentsManagerShell();
+  // Fast-path: load ONLY roster + avatars (skips 1MB vectors & 24MB ONNX until a face photo is uploaded!)
+  ensureDbLoaded({ needVectors: false, needAvatars: true });
+}
+
 export function unmountAttendanceView() {
   mounted = false;
+  clearTimeout(rosterSearchTimer);
+  clearTimeout(stuSearchTimer);
+  document.removeEventListener('visibilitychange', onDocVisibilityChange);
   stopCamera(false);
   activeRoot = null;
 }

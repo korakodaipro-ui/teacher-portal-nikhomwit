@@ -1,10 +1,10 @@
 /**
- * เว็บไซต์พอร์ทัลคุณครู (Teacher Portal) — ตัวเชื่อม Google Sheets (Apps Script v4)
+ * เว็บไซต์พอร์ทัลคุณครู (Teacher Portal) — ตัวเชื่อม Google Sheets (Apps Script v5)
  * รองรับซิงก์ข้อมูล 2 ทางแบบเรียลไทม์ระหว่างหน้าเว็บ GitHub Pages และ Google Sheets:
  * - แบนเนอร์กดไปต่อ (รูปภาพ/GIF, โหมดรูปเต็มใบ image_only, ลิงก์ปลายทาง, ลำดับ)
  * - รายวิชา (รูปปก, ลิงก์ห้องเรียนภายนอก, หมวดหมู่)
  * - เนื้อหาบทเรียน (สไลด์, คลิปวิดีโอ YouTube, ใบงาน PDF, แบบทดสอบ, ปักหมุด, เวลาอัปเดตสำหรับป้าย NEW)
- * - เช็คชื่อเข้าเรียน (สแกนหน้า 106 จุด + ArcFace 13 ห้อง 491 คน) และใบหน้านักเรียนเพิ่มเติม
+ * - เช็คชื่อเข้าเรียน (สแกนหน้า 106 จุด + ArcFace 13 ห้อง), ใบหน้านักเรียนเพิ่มเติม, และรายชื่อนักเรียนเพิ่มเติม/แก้ไข/ลบ
  * - กำหนดการ / วันสอบ / กำหนดส่งงาน (นับถอยหลังอัตโนมัติ)
  * - แถบประกาศ, สมัครสมาชิก/บัญชีผู้ใช้, กล่องข้อความติดต่อคุณครู, และการตั้งค่าเว็บไซต์
  */
@@ -20,6 +20,7 @@ var SHEETS = {
   MESSAGES: 'ข้อความติดต่อ',
   ATTENDANCE: 'เช็คชื่อเข้าเรียน',
   FACE_OVERRIDES: 'ใบหน้านักเรียนเพิ่มเติม',
+  STUDENT_OVERRIDES: 'รายชื่อนักเรียนเพิ่มเติม',
   SETTINGS: 'ตั้งค่าระบบ'
 };
 
@@ -106,6 +107,15 @@ function getFaceOverridesSheet_() {
     'code', 'bundle_json', 'geo_json', 'photo', 'updated_at'
   ], '#1e3a5f');
   sh.getRange('A:A').setNumberFormat('@');
+  return sh;
+}
+
+function getStudentOverridesSheet_() {
+  var sh = getSheet_(SHEETS.STUDENT_OVERRIDES, [
+    'code', 'no', 'name', 'room', 'deleted', 'custom', 'photo', 'updated_at'
+  ], '#2c5b74');
+  sh.getRange('A:A').setNumberFormat('@');
+  sh.getRange('D:D').setNumberFormat('@');
   return sh;
 }
 
@@ -337,10 +347,22 @@ function doGet(e) {
         updated_at: Number(f.updated_at || 0)
       };
     });
+    var studentOverrides = readTable_(getStudentOverridesSheet_()).map(function (st) {
+      return {
+        code: String(st.code || ''),
+        no: st.no === '' || st.no === null || st.no === undefined ? null : Number(st.no),
+        name: String(st.name || ''),
+        room: String(st.room || ''),
+        deleted: asBool_(st.deleted, false),
+        custom: asBool_(st.custom, false),
+        photo: String(st.photo || ''),
+        updated_at: Number(st.updated_at || 0)
+      };
+    });
 
     return json_({
       ok: true,
-      version: 4,
+      version: 5,
       ts: Date.now(),
       sheet: SpreadsheetApp.getActiveSpreadsheet().getName(),
       banners: banners,
@@ -352,13 +374,14 @@ function doGet(e) {
       messages: messages,
       attendance: attendance,
       face_overrides: faceOverrides,
+      student_overrides: studentOverrides,
       settings: readSettings_()
     });
   }
 
   return json_({
     ok: true,
-    version: 4,
+    version: 5,
     sheet: SpreadsheetApp.getActiveSpreadsheet().getName(),
     ts: Date.now()
   });
@@ -461,6 +484,19 @@ function doPost(e) {
         String(d.photo || ''),
         Number(d.updated_at || Date.now())
       ]);
+    } else if (action === 'upsertStudentOverride') {
+      status = upsertRow_(getStudentOverridesSheet_(), String(d.code || ''), [
+        String(d.code || ''),
+        d.no === '' || d.no === null || d.no === undefined ? '' : Number(d.no),
+        String(d.name || ''),
+        String(d.room || ''),
+        d.deleted ? 1 : 0,
+        d.custom ? 1 : 0,
+        String(d.photo || ''),
+        Number(d.updated_at || Date.now())
+      ]);
+    } else if (action === 'deleteStudentOverride') {
+      status = deleteById_(getStudentOverridesSheet_(), String(d.code || ''));
     } else if (action === 'saveSettings') {
       var ssh = getSettingsSheet_();
       var keys = Object.keys(d || {});
@@ -511,7 +547,7 @@ function doPost(e) {
       return json_({ ok: false, error: 'Unknown action: ' + action });
     }
 
-    return json_({ ok: true, version: 4, status: status, ts: Date.now() });
+    return json_({ ok: true, version: 5, status: status, ts: Date.now() });
   } catch (err) {
     return json_({ ok: false, error: String(err) });
   } finally {
