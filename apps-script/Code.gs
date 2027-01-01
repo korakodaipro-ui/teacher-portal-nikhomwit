@@ -1,9 +1,10 @@
 /**
- * เว็บไซต์พอร์ทัลคุณครู (Teacher Portal) — ตัวเชื่อม Google Sheets (Apps Script v3)
+ * เว็บไซต์พอร์ทัลคุณครู (Teacher Portal) — ตัวเชื่อม Google Sheets (Apps Script v4)
  * รองรับซิงก์ข้อมูล 2 ทางแบบเรียลไทม์ระหว่างหน้าเว็บ GitHub Pages และ Google Sheets:
  * - แบนเนอร์กดไปต่อ (รูปภาพ/GIF, โหมดรูปเต็มใบ image_only, ลิงก์ปลายทาง, ลำดับ)
  * - รายวิชา (รูปปก, ลิงก์ห้องเรียนภายนอก, หมวดหมู่)
  * - เนื้อหาบทเรียน (สไลด์, คลิปวิดีโอ YouTube, ใบงาน PDF, แบบทดสอบ, ปักหมุด, เวลาอัปเดตสำหรับป้าย NEW)
+ * - เช็คชื่อเข้าเรียน (สแกนหน้า 106 จุด + ArcFace 13 ห้อง 491 คน) และใบหน้านักเรียนเพิ่มเติม
  * - กำหนดการ / วันสอบ / กำหนดส่งงาน (นับถอยหลังอัตโนมัติ)
  * - แถบประกาศ, สมัครสมาชิก/บัญชีผู้ใช้, กล่องข้อความติดต่อคุณครู, และการตั้งค่าเว็บไซต์
  */
@@ -17,6 +18,8 @@ var SHEETS = {
   ANNOUNCEMENTS: 'ประกาศ',
   USERS: 'ผู้ใช้งาน',
   MESSAGES: 'ข้อความติดต่อ',
+  ATTENDANCE: 'เช็คชื่อเข้าเรียน',
+  FACE_OVERRIDES: 'ใบหน้านักเรียนเพิ่มเติม',
   SETTINGS: 'ตั้งค่าระบบ'
 };
 
@@ -85,6 +88,25 @@ function getMessagesSheet_() {
   return getSheet_(SHEETS.MESSAGES, [
     'id', 'sender_name', 'sender_contact', 'subject', 'body', 'is_read', 'created_at'
   ], '#526d82');
+}
+
+function getAttendanceSheet_() {
+  var sh = getSheet_(SHEETS.ATTENDANCE, [
+    'id', 'date', 'time', 'course_id', 'course_title', 'room',
+    'student_code', 'student_no', 'student_name', 'status',
+    'method', 'confidence', 'note', 'recorded_by', 'updated_at'
+  ], '#0f766e');
+  sh.getRange('B:C').setNumberFormat('@');
+  sh.getRange('G:G').setNumberFormat('@');
+  return sh;
+}
+
+function getFaceOverridesSheet_() {
+  var sh = getSheet_(SHEETS.FACE_OVERRIDES, [
+    'code', 'bundle_json', 'geo_json', 'photo', 'updated_at'
+  ], '#1e3a5f');
+  sh.getRange('A:A').setNumberFormat('@');
+  return sh;
 }
 
 function getSettingsSheet_() {
@@ -272,10 +294,53 @@ function doGet(e) {
         created_at: Number(m.created_at || Date.now())
       };
     });
+    var attendance = readTable_(getAttendanceSheet_()).map(function (r) {
+      return {
+        id: String(r.id),
+        date: String(r.date || ''),
+        time: String(r.time || ''),
+        course_id: String(r.course_id || ''),
+        course_title: String(r.course_title || ''),
+        room: String(r.room || ''),
+        student_code: String(r.student_code || ''),
+        student_no: r.student_no === '' || r.student_no === null || r.student_no === undefined ? '' : Number(r.student_no),
+        student_name: String(r.student_name || ''),
+        status: String(r.status || 'present'),
+        method: String(r.method || 'face'),
+        confidence: Number(r.confidence || 0),
+        note: String(r.note || ''),
+        recorded_by: String(r.recorded_by || ''),
+        updated_at: Number(r.updated_at || 0)
+      };
+    });
+    var faceOverrides = readTable_(getFaceOverridesSheet_()).map(function (f) {
+      var bundle = { d: [], w: [], u: [] };
+      var geo = null;
+      try {
+        var parsed = JSON.parse(String(f.bundle_json || '{}'));
+        if (parsed && typeof parsed === 'object') {
+          bundle.d = Array.isArray(parsed.d) ? parsed.d : [];
+          bundle.w = Array.isArray(parsed.w) ? parsed.w : [];
+          bundle.u = Array.isArray(parsed.u) ? parsed.u : [];
+        }
+      } catch (e1) {}
+      try {
+        if (f.geo_json) geo = JSON.parse(String(f.geo_json));
+      } catch (e2) {}
+      return {
+        code: String(f.code || ''),
+        d: bundle.d,
+        w: bundle.w,
+        u: bundle.u,
+        g: geo,
+        photo: String(f.photo || ''),
+        updated_at: Number(f.updated_at || 0)
+      };
+    });
 
     return json_({
       ok: true,
-      version: 3,
+      version: 4,
       ts: Date.now(),
       sheet: SpreadsheetApp.getActiveSpreadsheet().getName(),
       banners: banners,
@@ -285,13 +350,15 @@ function doGet(e) {
       announcements: announcements,
       users: users,
       messages: messages,
+      attendance: attendance,
+      face_overrides: faceOverrides,
       settings: readSettings_()
     });
   }
 
   return json_({
     ok: true,
-    version: 3,
+    version: 4,
     sheet: SpreadsheetApp.getActiveSpreadsheet().getName(),
     ts: Date.now()
   });
@@ -366,6 +433,34 @@ function doPost(e) {
       status = mrow > 0 ? 'updated' : 'not_found';
     } else if (action === 'deleteMessage') {
       status = deleteById_(getMessagesSheet_(), d.id);
+    } else if (action === 'upsertAttendance') {
+      status = upsertRow_(getAttendanceSheet_(), d.id, [
+        d.id,
+        String(d.date || ''),
+        String(d.time || ''),
+        String(d.course_id || ''),
+        String(d.course_title || ''),
+        String(d.room || ''),
+        String(d.student_code || ''),
+        d.student_no === '' || d.student_no === null || d.student_no === undefined ? '' : Number(d.student_no),
+        String(d.student_name || ''),
+        String(d.status || 'present'),
+        String(d.method || 'face'),
+        Number(d.confidence || 0),
+        String(d.note || ''),
+        String(d.recorded_by || ''),
+        Number(d.updated_at || Date.now())
+      ]);
+    } else if (action === 'deleteAttendance') {
+      status = deleteById_(getAttendanceSheet_(), d.id);
+    } else if (action === 'upsertFaceOverride') {
+      status = upsertRow_(getFaceOverridesSheet_(), String(d.code || ''), [
+        String(d.code || ''),
+        JSON.stringify({ d: d.d || [], w: d.w || [], u: d.u || [] }),
+        JSON.stringify(d.g || null),
+        String(d.photo || ''),
+        Number(d.updated_at || Date.now())
+      ]);
     } else if (action === 'saveSettings') {
       var ssh = getSettingsSheet_();
       var keys = Object.keys(d || {});
@@ -416,7 +511,7 @@ function doPost(e) {
       return json_({ ok: false, error: 'Unknown action: ' + action });
     }
 
-    return json_({ ok: true, version: 3, status: status, ts: Date.now() });
+    return json_({ ok: true, version: 4, status: status, ts: Date.now() });
   } catch (err) {
     return json_({ ok: false, error: String(err) });
   } finally {

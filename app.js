@@ -783,6 +783,32 @@ async function syncFromGas(silent = true) {
     if (Array.isArray(json.users) && json.users.length) state.data.users = json.users;
     if (Array.isArray(json.messages)) state.data.messages = json.messages;
 
+    // Merge cloud classroom attendance logs & face overrides quietly into localStorage (zero AI load!)
+    if (Array.isArray(json.attendance) && json.attendance.length) {
+      try {
+        const localAtt = JSON.parse(localStorage.getItem('tp_attendance_logs_v1') || '[]');
+        const map = new Map((Array.isArray(localAtt) ? localAtt : []).map((r) => [r.id, r]));
+        json.attendance.forEach((r) => {
+          if (!r?.id) return;
+          const prev = map.get(r.id);
+          if (!prev || Number(r.updated_at || 0) >= Number(prev.updated_at || 0)) map.set(r.id, r);
+        });
+        localStorage.setItem('tp_attendance_logs_v1', JSON.stringify([...map.values()]));
+      } catch { /* ignore */ }
+    }
+    if (Array.isArray(json.face_overrides) && json.face_overrides.length) {
+      try {
+        const localF = JSON.parse(localStorage.getItem('tp_attendance_custom_faces_v1') || '{}');
+        const map = localF && typeof localF === 'object' ? localF : {};
+        json.face_overrides.forEach((f) => {
+          if (!f?.code) return;
+          const prev = map[f.code];
+          if (!prev || Number(f.updated_at || 0) >= Number(prev.updated_at || 0)) map[f.code] = f;
+        });
+        localStorage.setItem('tp_attendance_custom_faces_v1', JSON.stringify(map));
+      } catch { /* ignore */ }
+    }
+
     saveLocal();
     loadSession();
     applyPalette();
@@ -856,13 +882,34 @@ function getStats() {
   };
 }
 
+let attendanceCourseParam = '';
+let attendanceMod = null;
+let attendanceModPromise = null;
+
+function loadAttendanceMod() {
+  if (attendanceMod) return Promise.resolve(attendanceMod);
+  if (!attendanceModPromise) {
+    attendanceModPromise = import('./attendance.js?v=1').then((m) => {
+      attendanceMod = m;
+      return m;
+    }).catch((err) => {
+      attendanceModPromise = null;
+      throw err;
+    });
+  }
+  return attendanceModPromise;
+}
+
 function parseHash() {
   const raw = (window.location.hash || '#home').replace(/^#/, '');
   const [pathPart, queryPart = ''] = raw.split('?');
-  state.route = ['home', 'courses', 'lessons', 'contact', 'admin'].includes(pathPart) ? pathPart : 'home';
+  state.route = ['home', 'courses', 'lessons', 'attendance', 'contact', 'admin'].includes(pathPart) ? pathPart : 'home';
   const params = new URLSearchParams(queryPart);
   if (state.route === 'lessons' && params.get('course')) {
     state.lessonCourseFilter = params.get('course');
+  }
+  if (state.route === 'attendance' && params.get('course')) {
+    attendanceCourseParam = params.get('course');
   }
   const lsId = params.get('lesson');
   if (lsId) {
@@ -908,6 +955,9 @@ function stopSlideTimer() {
   if (slideTimer) { clearInterval(slideTimer); slideTimer = null; }
   if (reelTimer) { clearInterval(reelTimer); reelTimer = null; }
   if (heroObserver) { heroObserver.disconnect(); heroObserver = null; }
+  if (attendanceMod && state.route !== 'attendance') {
+    try { attendanceMod.unmountAttendanceView(); } catch { /* ignore */ }
+  }
 }
 
 function render() {
@@ -930,6 +980,7 @@ function render() {
     { id: 'home', label: 'หน้าหลัก', icon: 'home' },
     { id: 'courses', label: 'รายวิชา', icon: 'list' },
     { id: 'lessons', label: 'เนื้อหา', icon: 'book' },
+    { id: 'attendance', label: 'เช็คชื่อ', icon: 'scan' },
     { id: 'contact', label: 'ติดต่อ', icon: 'phone' },
   ];
   if (isAdmin) navItems.push({ id: 'admin', label: 'หลังบ้าน', icon: 'shield', badge: stats.unreadMessages });
@@ -999,6 +1050,7 @@ function render() {
           <a href="#home" class="muted">หน้าหลัก</a>
           <a href="#courses" class="muted">รายวิชา</a>
           <a href="#lessons" class="muted">เนื้อหา</a>
+          <a href="#attendance" class="muted">เช็คชื่อ</a>
           <a href="#contact" class="muted">ติดต่อ</a>
         </div>
       </div>
@@ -1064,6 +1116,26 @@ function render() {
   if (state.route === 'home') renderHome(view);
   else if (state.route === 'courses') renderCourses(view);
   else if (state.route === 'lessons') renderLessons(view);
+  else if (state.route === 'attendance') {
+    view.innerHTML = '<div class="card" style="padding:36px;text-align:center;"><b>กำลังเปิดระบบสแกนหน้าเช็คชื่อ…</b><p class="muted sm" style="margin-top:6px;">InsightFace 106 จุด + ArcFace 512 มิติ (13 ห้องเรียน · 491 คน)</p></div>';
+    const reqCourse = attendanceCourseParam;
+    attendanceCourseParam = '';
+    loadAttendanceMod().then((mod) => {
+      if (state.route !== 'attendance') return;
+      mod.mountAttendanceView(view, {
+        toast,
+        openModal: (title, html, onMount) => openModal(title, html, { large: true, onMount }),
+        closeModal,
+        getCurrentUser: () => state.user,
+        pushAttendanceRecord: (rec) => gasPost('upsertAttendance', rec),
+        deleteAttendanceRecord: (id) => gasPost('deleteAttendance', { id }),
+        pushFaceOverride: (item) => gasPost('upsertFaceOverride', item),
+      }, reqCourse);
+    }).catch((err) => {
+      console.error('Failed to load attendance module:', err);
+      view.innerHTML = '<div class="card" style="padding:32px;text-align:center;"><b>ไม่สามารถโหลดระบบเช็คชื่อได้</b><p class="muted sm">กรุณารีเฟรชหน้าเว็บแล้วลองอีกครั้ง</p></div>';
+    });
+  }
   else if (state.route === 'contact') renderContact(view);
   else if (state.route === 'admin') renderAdmin(view);
 
@@ -1736,6 +1808,7 @@ function renderTopicCard(l, showCourseBadge = false) {
 function renderCourseCard(c) {
   const hasExt = Boolean(c.link_url);
   const cnt = countLessonsForCourse(c.id);
+  const hasAtt = ['cs_civic', 'cs_social', 'cs_history'].includes(c.id);
   return `
     <article class="course-card clickable"
              data-open-course="${esc(c.id)}"
@@ -1766,10 +1839,13 @@ function renderCourseCard(c) {
         ${c.description ? `<p class="course-desc">${esc(c.description)}</p>` : ''}
         <div class="course-foot" style="margin-top:auto;">
           <span class="muted sm row" style="gap:5px;">${ic('book', 'ic-sm')} ${cnt} หัวข้อ</span>
-          <span class="btn sm primary">
-            ${hasExt ? 'เข้าสู่ห้องเรียน' : 'เข้าสู่วิชา'}
-            ${ic(hasExt ? 'ext' : 'arrow', 'ic-sm')}
-          </span>
+          <div class="course-foot-acts">
+            ${hasAtt ? `<a href="#attendance?course=${encodeURIComponent(c.id)}" class="btn sm soft course-att-btn" data-att-quick title="สแกนหน้าเช็คชื่อวิชานี้">${ic('scan', 'ic-sm')} เช็คชื่อ</a>` : ''}
+            <span class="btn sm primary">
+              ${hasExt ? 'เข้าสู่ห้องเรียน' : 'เข้าสู่วิชา'}
+              ${ic(hasExt ? 'ext' : 'arrow', 'ic-sm')}
+            </span>
+          </div>
         </div>
       </div>
     </article>
@@ -1918,7 +1994,10 @@ function bindCourseLessonClicks(root) {
         window.location.hash = `#lessons?course=${encodeURIComponent(el.dataset.openCourse)}`;
       }
     };
-    el.addEventListener('click', open);
+    el.addEventListener('click', (e) => {
+      if (e.target.closest('[data-att-quick]')) return;
+      open();
+    });
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
   });
   root.querySelectorAll('[data-open-lesson]').forEach((card) => {
